@@ -1,0 +1,18 @@
+server:
+  port: 8081
+
+platform:
+  url: http://localhost:8080/platform
+
+logging:
+  level:
+    root: INFO
+    com.example.wifiadmin: DEBUG
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+
+spring:
+  application:
+    name: wifi-admin
+  jackson:
+    default-property-inclusion: non_null
