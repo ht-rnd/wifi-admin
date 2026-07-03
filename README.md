@@ -138,3 +138,64 @@ curl -s -X POST "http://localhost:8080/platform" \
 | [wsdl/wifi-platform.wsdl](wsdl/wifi-platform.wsdl) | WSDL platforme (SOAP 1.1, document/literal) |
 | [mockoon/platform-mock.json](mockoon/platform-mock.json) | Mockoon okruženje (generirano skriptom) |
 | [docker-compose.yml](docker-compose.yml) | Mockoon CLI kontejner |
+
+## Rješenje kandidata
+
+Ovaj odjeljak opisuje implementirano rješenje i kako ga pokrenuti lokalno.
+
+Implementirano je:
+
+- REST API (Spring Boot, Java) koji wrappa SOAP platformu prema priloženom OpenAPI-ju.
+- Sloj baze podataka (PostgreSQL + Flyway) koji sprema WiFi konfiguracije; lozinka se u bazi čuva enkriptirana (AES).
+- Scheduler koji noću sinkronizira bazu s podacima s platforme (konfigurabilno vrijeme i broj CPE-ova).
+- Integracijski testovi (Testcontainers: PostgreSQL + Mockoon) i jedinični testovi.
+- React frontend (`wifi-admin-react`) koji poziva REST API.
+
+### Preduvjeti
+
+Za pokretanje backenda, frontenda i testova na računalu je potrebno imati instalirano:
+
+- **Java 25 (JDK)** — Maven wrapper (`mvnw`/`mvnw.cmd`) je uključen u repozitorij, zaseban Maven nije potreban.
+- **Docker** i **Docker Compose** — za pokretanje PostgreSQL baze i Mockoon mock platforme (`docker-compose.yml`), te za integracijske testove koji koriste Testcontainers (potreban je pokrenut Docker daemon).
+- **Node.js** (v20+) i **npm** — za pokretanje/build React frontenda u `wifi-admin-react`.
+
+### Pokretanje backenda
+
+```bash
+docker compose up -d
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+Backend će biti dostupan na `http://localhost:8081`.
+
+### Generiranje `wifi-admin.security.aes-key`
+
+Ključ se koristi za AES enkripciju/dekripciju WiFi lozinke prije spremanja u bazu (vidi [EncryptionConfig](src/main/java/hr/ht/wifi_admin/config/EncryptionConfig.java)). Očekuje se Base64-enkodiran niz sirovih bajtova ključa duljine 16, 24 ili 32 bajta (AES-128/192/256).
+
+Novi ključ (AES-256, 32 bajta) generira se naredbom:
+
+```bash
+openssl rand -base64 32
+```
+
+Dobiveni string upisuje se kao vrijednost `wifi-admin.security.aes-key` u `application-dev.properties` (ili u odgovarajući properties/env za drugo okruženje, npr. `WIFI_ADMIN_SECURITY_AES_KEY` varijablu okoline preko Spring relaxed bindinga).
+
+> Promjena ključa čini nečitljivima sve lozinke koje su prethodno enkriptirane starim ključem — nakon promjene ključa potrebno je ponovno postaviti (PUT) WiFi parametre za sve CPE-ove kako bi se lozinke ponovno enkriptirale novim ključem.
+
+### Pokretanje testova
+
+```bash
+./mvnw test
+```
+
+Integracijski testovi sami podižu potrebne kontejnere (PostgreSQL, Mockoon) preko Testcontainers-a — dodatno pokretanje `docker compose up` za testove nije potrebno, ali Docker mora biti pokrenut.
+
+### Pokretanje frontenda
+
+```bash
+cd wifi-admin-react
+npm install
+npm run dev
+```
+
+Frontend će biti dostupan na `http://localhost:5173` i komunicirat će s backendom na `http://localhost:8081`.

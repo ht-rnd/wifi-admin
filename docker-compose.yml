@@ -1,4 +1,16 @@
 services:
+  postgres:
+    image: postgres:latest
+    container_name: wifi-admin-postgres
+    environment:
+      POSTGRES_DB: wifi_admin
+      POSTGRES_USER: wifi_admin
+      POSTGRES_PASSWORD: wifi_admin
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+
   platform-mock:
     image: mockoon/cli:9.2.0
     container_name: platform-mock
@@ -13,3 +25,6 @@ services:
       - ./mockoon/platform-mock.json:/data/platform-mock.json:ro
     ports:
       - "8080:3000"
+
+volumes:
+  postgres-data:
