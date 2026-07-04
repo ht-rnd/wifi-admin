@@ -48,6 +48,10 @@ Zaustavljanje:
 docker compose down
 ```
 
+## Dokumentacija rješenja
+
+Upute za pokretanje backend aplikacije, testove, REST curl primjere i Postman kolekciju nalaze se u [docs/RJESENJE.md](docs/RJESENJE.md).
+
 ### SOAP UI / Apache CXF i XML prefiksi
 
 Mockoon čita polja iz **parsiranog XML-a** (isti model kao `xml-js`). Alati poput **SOAP UI** često generiraju **`soapenv:`** omot i **`v1:`** (ili drugi) prefiks za elemente u namespaceu platforme, dok curl primjeri u ovom README-u koriste **`soap:`** + **`tns:`**.
@@ -138,3 +142,4 @@ curl -s -X POST "http://localhost:8080/platform" \
 | [wsdl/wifi-platform.wsdl](wsdl/wifi-platform.wsdl) | WSDL platforme (SOAP 1.1, document/literal) |
 | [mockoon/platform-mock.json](mockoon/platform-mock.json) | Mockoon okruženje (generirano skriptom) |
 | [docker-compose.yml](docker-compose.yml) | Mockoon CLI kontejner |
+| [frontend](frontend) | React frontend koji poziva REST API |

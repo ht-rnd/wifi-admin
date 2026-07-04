@@ -1,5 +1,11 @@
 node_modules/
-package-lock.json
 .env
 *.log
 scripts/
+target/
+*.class
+.idea/
+.postman/
+postman/globals/
+data/
+frontend/dist/

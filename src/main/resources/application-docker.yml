@@ -1,0 +1,9 @@
+wifi-platform:
+  url: http://platform-mock:3000/platform
+  connect-timeout: 2s
+  read-timeout: 5s
+
+wifi-admin:
+  security:
+    enabled: true
+    api-key: ${WIFI_ADMIN_API_KEY}

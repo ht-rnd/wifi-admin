@@ -1,0 +1,12 @@
+wifi-platform:
+  url: http://127.0.0.1:8080/platform
+  connect-timeout: 2s
+  read-timeout: 5s
+
+wifi-admin:
+  security:
+    enabled: false
+
+logging:
+  level:
+    local.wifiadmin: DEBUG

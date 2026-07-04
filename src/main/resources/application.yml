@@ -1,0 +1,34 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/wifi-admin;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  sql:
+    init:
+      mode: always
+
+wifi-platform:
+  url: http://127.0.0.1:8080/platform
+  connect-timeout: 2s
+  read-timeout: 5s
+
+wifi-sync:
+  cron: "0 0 2 * * *"
+  cpe-count: 12
+
+wifi-admin:
+  security:
+    enabled: false
+    header-name: X-API-Key
+    api-key:
+
+logging:
+  pattern:
+    level: "%5p [requestId=%X{requestId}]"
+  level:
+    local.wifiadmin: INFO
+    org.apache.cxf: WARN
