@@ -436,7 +436,7 @@ Ova tabela čuva historiju svakog pokretanja sync job-a.
 Sync sada radi ovako:
 
 ```text
-STARTUP / CRON / POST /sync-runs
+STARTUP / CRON
         |
         v
 sync_run dobije RUNNING red
@@ -468,16 +468,16 @@ SyncRun run = syncRunStore.start(source);
 Kreira novi red u `sync_run` tabeli i označava ga kao `RUNNING`.
 
 ```java
-CompletableFuture.runAsync(() -> runSync(run));
+CompletableFuture.runAsync(() -> runSync(run), wifiSyncJobExecutor);
 ```
 
-Pokreće job u pozadini, tako da `POST /sync-runs` može odmah vratiti HTTP `202 Accepted`.
+Pokreće job u pozadini kroz kontrolisani executor, bez Java common pool-a.
 
 ```java
-PageRequest.of(pageNumber, properties.pageSize(), Sort.by("syncPriority").ascending().and(Sort.by("cpeId").ascending()))
+PageRequest.of(0, batchSize, Sort.by("syncPriority").ascending().and(Sort.by("cpeId").ascending()))
 ```
 
-Pravi zahtjev za jednu stranicu podataka iz baze i sortira stabilno po prioritetu i CPE ID-ju.
+Uvijek cita prvu stranicu due kandidata, jer se skup mijenja tokom obrade kada se `next_sync_at` pomjeri u buducnost.
 
 ```java
 inventoryStore.findEnabled(pageRequest)
@@ -653,25 +653,25 @@ Counter.builder("wifi.sync.not_found").register(meterRegistry)
 
 Registruje brojač CPE uređaja koje platforma ne poznaje.
 
-## Novi API Endpointi
+## Javni API Nakon Cleanup-a
 
 ```http
-GET /wifi-parameter?page=0&size=50
+GET /wifi-parameter/{cpeId}
 ```
 
-Vraća paged pregled WiFi cache-a iz baze.
+Vraca jednu WiFi konfiguraciju. Prvo cita bazu, a ako CPE nije u cache-u, radi read-through fallback prema platformi i sprema rezultat u bazu.
 
 ```http
-POST /sync-runs
+PUT /wifi-parameter
 ```
 
-Ručno pokreće sync job i vraća `202 Accepted`.
+Salje promjenu na SOAP platformu, pa potvrdjeni odgovor sprema u bazu i audit log.
 
 ```http
-GET /sync-runs?page=0&size=20
+sync_run tabela nije javni REST endpoint
 ```
 
-Vraća historiju sync job-ova.
+`sync_run` ostaje interna tabela za tehnicku historiju scheduler-a, ali vise nije izlozena kroz REST API jer to nije dio zadatog OpenAPI ugovora.
 
 ## Šta Reći Na Intervjuu Za 120k CPE
 

@@ -11,8 +11,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Optional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -32,11 +30,6 @@ public class WifiConfigurationPersistenceAdapter implements WifiConfigurationSto
     @Override
     public Optional<WifiConfiguration> findByCpeId(String cpeId) {
         return repository.findById(cpeId).map(mapper::toDomain);
-    }
-
-    @Override
-    public Page<WifiConfiguration> findAll(Pageable pageable) {
-        return repository.findAll(pageable).map(mapper::toDomain);
     }
 
     @Override

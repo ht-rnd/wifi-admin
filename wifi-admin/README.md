@@ -96,12 +96,6 @@ GET existing configuration from the local H2 cache:
 GET http://localhost:8081/wifi-parameter/CPE_001
 ```
 
-GET paged cache data:
-
-```http
-GET http://localhost:8081/wifi-parameter?page=0&size=50
-```
-
 PUT valid WPA2 configuration:
 
 ```http

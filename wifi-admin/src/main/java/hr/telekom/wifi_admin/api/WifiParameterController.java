@@ -6,8 +6,6 @@ import hr.telekom.wifi_admin.application.WifiParameterService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,11 +31,6 @@ public class WifiParameterController {
             @PathVariable @NotBlank @Size(max = 80) String cpeId
     ) {
         return ResponseEntity.ok(service.getWifiParameter(cpeId));
-    }
-
-    @GetMapping
-    public ResponseEntity<Page<WifiConfigurationResponse>> getWifiParameters(Pageable pageable) {
-        return ResponseEntity.ok(service.getWifiParameters(pageable));
     }
 
     @PutMapping

@@ -9,4 +9,15 @@ public record WifiPlatformProperties(
         Duration connectTimeout,
         Duration readTimeout
 ) {
+    public WifiPlatformProperties {
+        if (url == null || url.isBlank()) {
+            url = "http://localhost:8080/platform";
+        }
+        if (connectTimeout == null) {
+            connectTimeout = Duration.ofSeconds(2);
+        }
+        if (readTimeout == null) {
+            readTimeout = Duration.ofSeconds(5);
+        }
+    }
 }

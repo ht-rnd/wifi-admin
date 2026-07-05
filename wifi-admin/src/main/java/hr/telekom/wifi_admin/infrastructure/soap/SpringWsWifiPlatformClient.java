@@ -155,14 +155,17 @@ public class SpringWsWifiPlatformClient implements WifiPlatformClient {
         // Genericka metoda za slanje SOAP requesta.
         Supplier<T> soapCall = () -> doSend(request, soapAction, responseType);
         // Pakuje SOAP poziv u Supplier da ga Resilience4j moze dekorisati.
-        Supplier<T> protectedCall = Bulkhead.decorateSupplier(bulkhead, soapCall);
-        // Dodaje bulkhead zastitu.
-        protectedCall = RateLimiter.decorateSupplier(rateLimiter, protectedCall);
-        // Dodaje rate limit zastitu.
-        protectedCall = CircuitBreaker.decorateSupplier(circuitBreaker, protectedCall);
-        // Dodaje circuit breaker zastitu.
-        protectedCall = Retry.decorateSupplier(retry, protectedCall);
-        // Dodaje retry zastitu.
+        Supplier<T> protectedCall = RateLimiter.decorateSupplier(
+                rateLimiter,
+                Bulkhead.decorateSupplier(
+                        bulkhead,
+                        CircuitBreaker.decorateSupplier(
+                                circuitBreaker,
+                                Retry.decorateSupplier(retry, soapCall)
+                        )
+                )
+        );
+        // Eksplicitan redoslijed zastita: RateLimiter -> Bulkhead -> CircuitBreaker -> Retry -> SOAP call.
         return protectedCall.get();
         // Izvrsava zasticeni SOAP poziv.
     }

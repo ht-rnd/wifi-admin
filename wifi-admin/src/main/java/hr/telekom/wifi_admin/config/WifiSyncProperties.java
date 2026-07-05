@@ -14,4 +14,12 @@ public record WifiSyncProperties(
         Duration freshnessTtl,
         Duration lockTimeout
 ) {
+    public WifiSyncProperties {
+        if (freshnessTtl == null) {
+            freshnessTtl = Duration.ofHours(24);
+        }
+        if (lockTimeout == null) {
+            lockTimeout = Duration.ofMinutes(30);
+        }
+    }
 }

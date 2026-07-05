@@ -25,6 +25,8 @@ import org.slf4j.Logger;
 // SLF4J logger interfejs za logovanje.
 import org.slf4j.LoggerFactory;
 // Factory koji pravi logger za ovu klasu.
+import org.springframework.beans.factory.annotation.Qualifier;
+// Qualifier govori Spring-u koji tacno Executor bean treba ubaciti.
 import org.springframework.data.domain.Page;
 // Spring Data Page predstavlja jednu stranicu rezultata iz baze.
 import org.springframework.data.domain.PageRequest;
@@ -52,6 +54,8 @@ public class WifiSyncJobService {
     // Konfiguracija: page size, concurrency, max items itd.
     private final Executor wifiSyncExecutor;
     // Thread pool koji ogranicava broj paralelnih CPE obrada.
+    private final Executor wifiSyncJobExecutor;
+    // Poseban thread pool za orkestraciju job-a, da item executor ne blokira sam sebe.
 
     public WifiSyncJobService(
             // Konstruktor kroz koji Spring ubacuje zavisnosti.
@@ -63,8 +67,10 @@ public class WifiSyncJobService {
             // Processor za jedan CPE.
             WifiSyncProperties properties,
             // Sync konfiguracija iz properties fajla.
-            Executor wifiSyncExecutor
+            @Qualifier("wifiSyncExecutor") Executor wifiSyncExecutor,
             // Executor/thread pool za paralelnu obradu.
+            @Qualifier("wifiSyncJobExecutor") Executor wifiSyncJobExecutor
+            // Executor/thread pool za pozadinsko pokretanje cijelog job-a.
     ) {
         // Pocetak konstruktora.
         this.inventoryStore = inventoryStore;
@@ -77,6 +83,8 @@ public class WifiSyncJobService {
         // Cuva konfiguraciju u field.
         this.wifiSyncExecutor = wifiSyncExecutor;
         // Cuva executor u field.
+        this.wifiSyncJobExecutor = wifiSyncJobExecutor;
+        // Cuva job executor u field.
     }
     // Zatvara konstruktor.
 
@@ -84,8 +92,8 @@ public class WifiSyncJobService {
         // Pokrece sync job asinhrono i odmah vraca sync run.
         SyncRun run = syncRunStore.start(source);
         // Kreira RUNNING red u sync_run tabeli.
-        CompletableFuture.runAsync(() -> runSync(run));
-        // Pokrece stvarni posao u pozadini, bez blokiranja REST poziva.
+        CompletableFuture.runAsync(() -> runSync(run), wifiSyncJobExecutor);
+        // Pokrece stvarni posao u posebnom job executor-u, bez common pool-a.
         return run;
         // Vraca sync run caller-u, npr. controller-u.
     }
@@ -106,22 +114,22 @@ public class WifiSyncJobService {
         // Brojaci za total, success, not found i failed.
         int processed = 0;
         // Broji koliko CPE uredjaja je obradjeno u ovom run-u.
-        int pageNumber = 0;
-        // Trenutni broj stranice inventory-ja.
-        boolean hasNext = true;
-        // Flag koji govori da li postoji sljedeca stranica.
 
         log.info("Starting WiFi sync job id={} source={}", run.id(), run.source());
         // Loguje pocetak job-a sa id-em i source-om.
 
-        while (hasNext && processed < properties.maxItemsPerRun()) {
-            // Petlja ide dok ima stranica i dok nije dostignut max limit.
+        while (processed < properties.maxItemsPerRun()) {
+            // Petlja ide dok postoje due kandidati i dok nije dostignut max limit.
+            int remaining = properties.maxItemsPerRun() - processed;
+            // Racuna koliko jos itema ovaj run smije obraditi.
+            int batchSize = Math.min(properties.pageSize(), remaining);
+            // Batch ne smije biti veci od page size-a ni od preostalog limita.
             PageRequest pageRequest = PageRequest.of(
                     // Pravi page request za citanje iz baze.
-                    pageNumber,
-                    // Broj stranice koja se cita.
-                    properties.pageSize(),
-                    // Velicina stranice iz konfiguracije.
+                    0,
+                    // Uvijek cita prvu stranicu jer se due skup mijenja tokom obrade.
+                    batchSize,
+                    // Velicina batch-a.
                     Sort.by("syncPriority").ascending().and(Sort.by("cpeId").ascending())
                     // Stabilno sortira po prioritetu i CPE ID-ju.
             );
@@ -130,9 +138,15 @@ public class WifiSyncJobService {
             // Cita jednu stranicu enabled CPE uredjaja kojima je next_sync_at dosao na red.
             List<CpeInventoryItem> items = page.getContent();
             // Uzima konkretne CPE iteme iz Page objekta.
+            if (items.isEmpty()) {
+                // Ako nema due kandidata, job je zavrsio.
+                break;
+                // Izlazi iz while petlje.
+            }
+            // Zatvara if blok.
             List<CompletableFuture<CpeSyncResult>> futures = items.stream()
                     // Pokrece stream preko CPE itema u trenutnoj stranici.
-                    .limit(properties.maxItemsPerRun() - processed)
+                    .limit(remaining)
                     // Pazi da job ne predje maksimalan broj itema po run-u.
                     .map(item -> CompletableFuture.supplyAsync(
                             // Za svaki item pravi async task.
@@ -170,10 +184,6 @@ public class WifiSyncJobService {
 
             processed += futures.size();
             // Uvecava broj obradjenih CPE uredjaja.
-            hasNext = page.hasNext();
-            // Provjerava da li baza ima jos stranica.
-            pageNumber++;
-            // Pomjera se na sljedecu stranicu.
         }
         // Zatvara while petlju.
 

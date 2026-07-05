@@ -18,4 +18,15 @@ public class SyncExecutorConfig {
         executor.initialize();
         return executor;
     }
+
+    @Bean
+    public Executor wifiSyncJobExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setThreadNamePrefix("wifi-sync-job-");
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(1);
+        executor.setQueueCapacity(10);
+        executor.initialize();
+        return executor;
+    }
 }
