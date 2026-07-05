@@ -58,18 +58,30 @@ public class WifiAuditLogEntity {
     protected WifiAuditLogEntity() {
     }
 
-    public WifiAuditLogEntity(String cpeId, String oldSsid, String newSsid,
-                              EncryptionType oldEncryptionType, EncryptionType newEncryptionType,
-                              boolean passwordChanged, String correlationId, Instant createdAt) {
-        this.cpeId = cpeId;
-        this.action = WifiAuditAction.UPDATE_WIFI;
-        this.oldSsid = oldSsid;
-        this.newSsid = newSsid;
-        this.oldEncryptionType = oldEncryptionType;
-        this.newEncryptionType = newEncryptionType;
-        this.passwordChanged = passwordChanged;
-        this.status = WifiAuditStatus.SUCCESS;
-        this.correlationId = correlationId;
-        this.createdAt = createdAt;
+    public static WifiAuditLogEntity successfulUpdate(SuccessfulUpdate data) {
+        WifiAuditLogEntity entity = new WifiAuditLogEntity();
+        entity.cpeId = data.cpeId();
+        entity.action = WifiAuditAction.UPDATE_WIFI;
+        entity.oldSsid = data.oldSsid();
+        entity.newSsid = data.newSsid();
+        entity.oldEncryptionType = data.oldEncryptionType();
+        entity.newEncryptionType = data.newEncryptionType();
+        entity.passwordChanged = data.passwordChanged();
+        entity.status = WifiAuditStatus.SUCCESS;
+        entity.correlationId = data.correlationId();
+        entity.createdAt = data.createdAt();
+        return entity;
+    }
+
+    public record SuccessfulUpdate(
+            String cpeId,
+            String oldSsid,
+            String newSsid,
+            EncryptionType oldEncryptionType,
+            EncryptionType newEncryptionType,
+            boolean passwordChanged,
+            String correlationId,
+            Instant createdAt
+    ) {
     }
 }

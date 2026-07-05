@@ -17,6 +17,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class PlatformResilienceConfig {
 
+    private static final String WIFI_PLATFORM = "wifiPlatform";
+
     @Bean
     public Retry wifiPlatformRetry() {
         RetryConfig config = RetryConfig.custom()
@@ -25,7 +27,7 @@ public class PlatformResilienceConfig {
                 .retryExceptions(PlatformCommunicationException.class)
                 .ignoreExceptions(CpeNotFoundException.class)
                 .build();
-        return Retry.of("wifiPlatform", config);
+        return Retry.of(WIFI_PLATFORM, config);
     }
 
     @Bean
@@ -37,7 +39,7 @@ public class PlatformResilienceConfig {
                 .waitDurationInOpenState(Duration.ofSeconds(10))
                 .recordException(PlatformCommunicationException.class::isInstance)
                 .build();
-        return CircuitBreaker.of("wifiPlatform", config);
+        return CircuitBreaker.of(WIFI_PLATFORM, config);
     }
 
     @Bean
@@ -47,7 +49,7 @@ public class PlatformResilienceConfig {
                 .limitRefreshPeriod(Duration.ofSeconds(1))
                 .timeoutDuration(Duration.ofSeconds(2))
                 .build();
-        return RateLimiter.of("wifiPlatform", config);
+        return RateLimiter.of(WIFI_PLATFORM, config);
     }
 
     @Bean
@@ -56,6 +58,6 @@ public class PlatformResilienceConfig {
                 .maxConcurrentCalls(syncProperties.concurrency())
                 .maxWaitDuration(Duration.ofSeconds(2))
                 .build();
-        return Bulkhead.of("wifiPlatform", config);
+        return Bulkhead.of(WIFI_PLATFORM, config);
     }
 }

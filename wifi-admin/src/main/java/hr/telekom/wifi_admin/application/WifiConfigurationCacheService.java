@@ -45,14 +45,7 @@ public class WifiConfigurationCacheService {
             WifiConfiguration configuration,
             WifiConfigurationUpdateSource updateSource
     ) {
-        WifiConfiguration savedConfiguration = configurationStore.save(configuration, updateSource);
-        Instant checkedAt = clock.instant();
-        inventoryStore.markDiscoveredOrFresh(
-                configuration.cpeId(),
-                checkedAt,
-                checkedAt.plus(syncProperties.freshnessTtl())
-        );
-        return savedConfiguration;
+        return saveAndMarkFreshInternal(configuration, updateSource);
     }
 
     @Transactional
@@ -61,11 +54,25 @@ public class WifiConfigurationCacheService {
             WifiConfiguration confirmedConfiguration,
             String correlationId
     ) {
-        WifiConfiguration savedConfiguration = saveAndMarkFresh(
+        WifiConfiguration savedConfiguration = saveAndMarkFreshInternal(
                 confirmedConfiguration,
                 WifiConfigurationUpdateSource.PUT
         );
         auditLogStore.recordSuccessfulUpdate(previousConfiguration, savedConfiguration, correlationId);
+        return savedConfiguration;
+    }
+
+    private WifiConfiguration saveAndMarkFreshInternal(
+            WifiConfiguration configuration,
+            WifiConfigurationUpdateSource updateSource
+    ) {
+        WifiConfiguration savedConfiguration = configurationStore.save(configuration, updateSource);
+        Instant checkedAt = clock.instant();
+        inventoryStore.markDiscoveredOrFresh(
+                configuration.cpeId(),
+                checkedAt,
+                checkedAt.plus(syncProperties.freshnessTtl())
+        );
         return savedConfiguration;
     }
 }

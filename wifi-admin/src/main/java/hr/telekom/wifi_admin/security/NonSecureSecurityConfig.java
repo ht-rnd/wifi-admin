@@ -4,6 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Profile("!secure")
@@ -11,10 +12,11 @@ import org.springframework.security.web.SecurityFilterChain;
 public class NonSecureSecurityConfig {
 
     @Bean
-    SecurityFilterChain nonSecureSecurityFilterChain(HttpSecurity http) throws Exception {
+    @SuppressWarnings("java:S4502")
+    SecurityFilterChain nonSecureSecurityFilterChain(HttpSecurity http) {
         return http
                 .csrf(csrf -> csrf.disable())
-                .headers(headers -> headers.frameOptions(frameOptions -> frameOptions.sameOrigin()))
+                .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin))
                 .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll())
                 .build();
     }

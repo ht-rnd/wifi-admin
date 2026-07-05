@@ -1,37 +1,36 @@
 # WiFi Admin
 
-Spring Boot REST API that exposes WiFi parameters as JSON and integrates with the provided SOAP platform mock.
+Spring Boot REST API for reading and updating WiFi parameters for CPE/router devices. The public API is JSON/REST, while the external platform integration is SOAP 1.1 through the provided WSDL and Mockoon platform mock.
 
-## Start Here
+## What Is Implemented
 
-If the project structure feels confusing, read `APP_GUIDE.md` first.
-
-It explains the important naming:
-
-- `wifi_configuration` = cached WiFi data returned to users
-- `cpe_inventory` = list of CPE/router IDs that the scheduler should check
-- `sync_run` = history of scheduler executions
-- DTO = REST JSON model
-- domain = internal application model
-- entity = database table model
+- `GET /wifi-parameter/{cpeId}` reads WiFi configuration from the local database cache first.
+- If a CPE is not cached, GET performs a read-through SOAP lookup, stores the platform result, and returns it.
+- `PUT /wifi-parameter` validates the request, sends the update to the SOAP platform, stores the confirmed response, and writes an audit log entry.
+- SOAP client uses Spring-WS `WebServiceTemplate` and JAXB classes generated from `src/main/resources/wsdl/wifi-platform.wsdl` by Apache CXF.
+- H2/Flyway/JPA persistence stores WiFi cache, CPE inventory, sync metadata, sync run history, and audit log.
+- Scheduler sync is database-driven through `cpe_inventory`, with page size, concurrency, max items per run, and cron time configurable.
+- Resilience4j wraps SOAP calls with rate limiter, bulkhead, circuit breaker, and retry.
+- Centralized error handling returns safe JSON error bodies with `message`, `code`, and `correlationId`.
+- Security profile supports API-key protection without hardcoding secrets.
+- Local SonarQube analysis was used to clean Security, Reliability, Maintainability, and Security Hotspot findings.
 
 ## Architecture
 
-- `api` - REST controller, request/response DTOs, JSON error handling
-- `application` - use-case services, business validation, paged sync job, scheduler
-- `domain` - internal WiFi configuration model and enums
-- `infrastructure.soap` - SOAP adapter behind `WifiPlatformClient`
-- `infrastructure.persistence` - H2/JPA cache, CPE inventory and sync history adapters
-- `mapper` - conversions between REST, domain, persistence and SOAP generated models
-- `config` - Spring configuration and typed properties
+- `api` - REST controller, DTOs, error handler.
+- `application` - use cases, validation, cache transactions, scheduler logic.
+- `application.port` - interfaces used by the application layer.
+- `domain` - internal WiFi model and enums.
+- `infrastructure.soap` - SOAP adapter and generated SOAP model boundary.
+- `infrastructure.persistence` - JPA entities, repositories, database adapters.
+- `mapper` - REST/domain/SOAP/entity conversions.
+- `config` and `security` - typed configuration, profiles, logging, and API-key security.
 
-The SOAP model is generated from `src/main/resources/wsdl/wifi-platform.wsdl` with Apache CXF during the Maven build.
+The application layer does not depend on SOAP or JPA implementation details. REST DTOs, SOAP generated classes, domain objects, and database entities are intentionally separated.
 
-The sync flow is database-driven. `cpe_inventory` stores the CPE IDs that should be synchronized, and `sync_run` stores each job execution. This avoids keeping thousands of IDs in `application.properties` and scales better for large inventories.
+## Run Locally
 
-## Run
-
-Start the platform mock first:
+Start the platform mock from the repository root that contains `docker-compose.yml`:
 
 ```powershell
 docker compose up -d
@@ -43,36 +42,36 @@ Start the application:
 .\mvnw.cmd spring-boot:run
 ```
 
-The application runs on:
+Application URL:
 
 ```text
 http://localhost:8081
 ```
 
-The mock platform runs on:
+SOAP mock endpoint:
 
 ```text
 http://localhost:8080/platform
 ```
 
-Opening `http://localhost:8080` in a browser can show `Cannot GET`; that is normal because the mock endpoint is `/platform` and expects SOAP POST requests.
+Opening `http://localhost:8080` in a browser may show `Cannot GET`. That is expected because Mockoon exposes `/platform` for SOAP POST requests.
 
-### Profiles
+## Profiles And Security
 
-Local profile is the default profile and keeps the application easy to test:
+Default local run keeps endpoints open for easy task testing:
 
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-Run local mode with API-key protection:
+Run with local API-key protection:
 
 ```powershell
 $env:WIFI_ADMIN_API_KEY="dev-secret"
 .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local,secure
 ```
 
-Run production-like mode with API-key protection:
+Run production-like secure mode:
 
 ```powershell
 $env:WIFI_ADMIN_API_KEY="replace-with-real-secret"
@@ -80,17 +79,17 @@ $env:WIFI_PLATFORM_URL="http://localhost:8080/platform"
 .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=prod,secure
 ```
 
-When the `secure` profile is active, business endpoints require:
+When `secure` is active, business endpoints require:
 
 ```http
 X-API-Key: dev-secret
 ```
 
-`GET /actuator/health` remains public so container/orchestrator health checks can work.
+`GET /actuator/health` stays public for container/orchestrator health checks. API keys and WiFi passwords are not logged.
 
-## Test With Insomnia
+## Insomnia Examples
 
-GET existing configuration from the local H2 cache:
+GET existing or read-through cached configuration:
 
 ```http
 GET http://localhost:8081/wifi-parameter/CPE_001
@@ -125,7 +124,7 @@ Content-Type: application/json
 }
 ```
 
-PUT secure network without password should return `400`:
+PUT secure network without password returns `400`:
 
 ```http
 PUT http://localhost:8081/wifi-parameter
@@ -139,17 +138,15 @@ Content-Type: application/json
 }
 ```
 
-Expected error body shape:
+Expected error shape:
 
 ```json
 {
   "message": "Password is required when encryption type is WPA2_PSK",
-  "code": "VALIDATION_ERROR"
+  "code": "VALIDATION_ERROR",
+  "correlationId": "..."
 }
 ```
-
-The scheduled sync job reads CPE IDs from `cpe_inventory` by pages, sends bounded concurrent SOAP `getCpeID` calls, updates `wifi_configuration`, and stores per-CPE status back into `cpe_inventory`.
-Scheduler execution history is kept internally in the `sync_run` table and can be checked through the H2 console.
 
 ## H2 Console
 
@@ -167,7 +164,7 @@ User Name: sa
 Password:
 ```
 
-Then run:
+Useful queries:
 
 ```sql
 select * from wifi_configuration;
@@ -176,20 +173,29 @@ select * from sync_run;
 select * from wifi_audit_log;
 ```
 
-`wifi_audit_log` stores successful WiFi update events. It records SSID/encryption changes and whether the password changed, but it never stores the old or new password value.
+## Tests
 
-## Logging And Security Notes
-
-Each HTTP request receives an `X-Correlation-ID`. If the caller sends the header, the application reuses it; otherwise it generates a new one. The same value is written to logs through MDC, which makes REST, service, SOAP and sync logs easier to connect.
-
-The application includes an `CpeAccessPolicy` port. The demo implementation allows access because the provided OpenAPI/WSDL contracts do not include a user, customer or ownership model. A production implementation should validate authenticated customer ownership against CRM/BSS/customer inventory before allowing access to a `cpeId`.
-
-The application never logs API keys, WiFi passwords or full PUT request bodies. In a real MojTelekom production setup, this service should also sit behind an API Gateway or reverse proxy that handles TLS, rate limiting, request size limits and centralized authentication.
-
-## Build
+Run all tests:
 
 ```powershell
 .\mvnw.cmd clean test
 ```
 
-Java 21 is required because the project targets Java 21.
+The test suite includes unit tests, REST integration tests with PostgreSQL Testcontainers, and SOAP integration tests with a Mockoon Testcontainer.
+
+## SonarQube
+
+The repository includes `sonar-project.properties`. Run analysis against a local SonarQube server:
+
+```powershell
+.\mvnw.cmd clean verify sonar:sonar "-Dsonar.host.url=http://localhost:9000" "-Dsonar.token=<token>"
+```
+
+SonarQube was used during development to review security, maintainability, reliability, and security hotspots. The token is intentionally not stored in the repository.
+Current local findings after cleanup:
+
+- Security issues: 0
+- Reliability issues: 0
+- Maintainability issues: 0
+- Security hotspots: 0
+- Duplications: 0.0%

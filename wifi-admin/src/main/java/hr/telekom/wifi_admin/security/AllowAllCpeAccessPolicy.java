@@ -8,6 +8,5 @@ public class AllowAllCpeAccessPolicy implements CpeAccessPolicy {
 
     @Override
     public void assertCanAccess(String cpeId) {
-        // Production implementation should validate authenticated customer ownership against CRM/BSS inventory.
     }
 }

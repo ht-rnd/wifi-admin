@@ -41,8 +41,10 @@ public class ApiKeyFilter extends OncePerRequestFilter {
 
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.getWriter().write("""
-                {"message":"Missing or invalid API key","code":"UNAUTHORIZED","correlationId":"%s"}""".formatted(CorrelationId.current()));
+        response.getWriter().write(
+                "{\"message\":\"Missing or invalid API key\",\"code\":\"UNAUTHORIZED\",\"correlationId\":\"%s\"}"
+                        .formatted(CorrelationId.current())
+        );
     }
 
     private boolean apiKeyMatches(String actualApiKey) {

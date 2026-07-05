@@ -52,20 +52,33 @@ public class WifiConfigurationEntity {
     protected WifiConfigurationEntity() {
     }
 
-    public WifiConfigurationEntity(String cpeId, WifiBand wifiBand, String ssid,
-                                   EncryptionType encryptionType, String password, Instant lastSyncedAt,
-                                   Instant lastCheckedAt, Instant lastChangedAt,
-                                   WifiConfigurationUpdateSource lastUpdatedBy, String configHash) {
-        this.cpeId = cpeId;
-        this.wifiBand = wifiBand;
-        this.ssid = ssid;
-        this.encryptionType = encryptionType;
-        this.password = password;
-        this.lastSyncedAt = lastSyncedAt;
-        this.lastCheckedAt = lastCheckedAt;
-        this.lastChangedAt = lastChangedAt;
-        this.lastUpdatedBy = lastUpdatedBy;
-        this.configHash = configHash;
+    public static WifiConfigurationEntity fromSnapshot(Snapshot snapshot) {
+        WifiConfigurationEntity entity = new WifiConfigurationEntity();
+        entity.cpeId = snapshot.cpeId();
+        entity.wifiBand = snapshot.wifiBand();
+        entity.ssid = snapshot.ssid();
+        entity.encryptionType = snapshot.encryptionType();
+        entity.password = snapshot.password();
+        entity.lastSyncedAt = snapshot.lastSyncedAt();
+        entity.lastCheckedAt = snapshot.lastCheckedAt();
+        entity.lastChangedAt = snapshot.lastChangedAt();
+        entity.lastUpdatedBy = snapshot.lastUpdatedBy();
+        entity.configHash = snapshot.configHash();
+        return entity;
+    }
+
+    public record Snapshot(
+            String cpeId,
+            WifiBand wifiBand,
+            String ssid,
+            EncryptionType encryptionType,
+            String password,
+            Instant lastSyncedAt,
+            Instant lastCheckedAt,
+            Instant lastChangedAt,
+            WifiConfigurationUpdateSource lastUpdatedBy,
+            String configHash
+    ) {
     }
 
     public String getCpeId() {

@@ -31,7 +31,7 @@ public class WifiPersistenceMapper {
                                             Instant checkedAt,
                                             Instant changedAt,
                                             String configHash) {
-        return new WifiConfigurationEntity(
+        return WifiConfigurationEntity.fromSnapshot(new WifiConfigurationEntity.Snapshot(
                 configuration.cpeId(),
                 configuration.wifiBand(),
                 configuration.ssid(),
@@ -42,6 +42,6 @@ public class WifiPersistenceMapper {
                 changedAt,
                 updateSource,
                 configHash
-        );
+        ));
     }
 }

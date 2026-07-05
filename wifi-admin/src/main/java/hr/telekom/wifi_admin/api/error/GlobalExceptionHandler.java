@@ -61,7 +61,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorBody> handleUnexpected(Exception exception) {
-        log.error("Unexpected application error correlationId={}", CorrelationId.current(), exception);
+        String correlationId = CorrelationId.current();
+        log.error("Unexpected application error correlationId={}", correlationId, exception);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(errorBody("Unexpected application error", ApiErrorCode.INTERNAL_ERROR));
     }

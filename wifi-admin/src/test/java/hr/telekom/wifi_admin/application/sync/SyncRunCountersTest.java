@@ -11,9 +11,9 @@ class SyncRunCountersTest {
     void aggregatesSyncResultsByStatus() {
         SyncRunCounters counters = new SyncRunCounters();
 
-        counters.record(new CpeSyncResult("CPE_001", CpeSyncStatus.SUCCESS, null, 10));
-        counters.record(new CpeSyncResult("CPE_002", CpeSyncStatus.NOT_FOUND, "missing", 20));
-        counters.record(new CpeSyncResult("CPE_003", CpeSyncStatus.FAILED, "timeout", 30));
+        counters.addResult(new CpeSyncResult("CPE_001", CpeSyncStatus.SUCCESS, null, 10));
+        counters.addResult(new CpeSyncResult("CPE_002", CpeSyncStatus.NOT_FOUND, "missing", 20));
+        counters.addResult(new CpeSyncResult("CPE_003", CpeSyncStatus.FAILED, "timeout", 30));
 
         assertThat(counters.total()).isEqualTo(3);
         assertThat(counters.success()).isEqualTo(1);

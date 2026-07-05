@@ -21,7 +21,7 @@ public class WifiAuditLogPersistenceAdapter implements WifiAuditLogStore {
     @Override
     @Transactional
     public void recordSuccessfulUpdate(WifiConfiguration before, WifiConfiguration after, String correlationId) {
-        repository.save(new WifiAuditLogEntity(
+        repository.save(WifiAuditLogEntity.successfulUpdate(new WifiAuditLogEntity.SuccessfulUpdate(
                 after.cpeId(),
                 before == null ? null : before.ssid(),
                 after.ssid(),
@@ -30,7 +30,7 @@ public class WifiAuditLogPersistenceAdapter implements WifiAuditLogStore {
                 passwordChanged(before, after),
                 correlationId,
                 clock.instant()
-        ));
+        )));
     }
 
     private boolean passwordChanged(WifiConfiguration before, WifiConfiguration after) {
