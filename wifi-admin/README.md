@@ -1,8 +1,11 @@
 # WiFi Admin
 
 Spring Boot REST API for reading and updating WiFi parameters for CPE/router devices.
-
 The public contract is JSON/REST. The external platform contract is SOAP 1.1, described by the provided WSDL and simulated locally with the Mockoon platform mock.
+
+Zbog ograničenog vremena i poslovnih obaveza, fokus sam stavio na najvažniji deo zadatka: čistu, testiranu i lako preglednu backend implementaciju.
+Opcioni frontend i dodatne produkcione komponente nisu implementirani u kodu, jer nisam želeo da ih dodam površno. Umesto toga, 
+enterprise architecture sekcija opisuje kako bih proširio sistem u realnom produkcionom okruženju.
 
 ## Current Implementation
 
