@@ -1,0 +1,6 @@
+src/main/java/hr/ht/rnd/wifiadmin/api/ApiUtil.java
+src/main/java/hr/ht/rnd/wifiadmin/api/WifiParameterApi.java
+src/main/java/hr/ht/rnd/wifiadmin/model/EncryptionType.java
+src/main/java/hr/ht/rnd/wifiadmin/model/ErrorBody.java
+src/main/java/hr/ht/rnd/wifiadmin/model/WifiBand.java
+src/main/java/hr/ht/rnd/wifiadmin/model/WifiConfiguration.java
