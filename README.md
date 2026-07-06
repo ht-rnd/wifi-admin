@@ -13,8 +13,8 @@ Samu backend aplikaciju potrebno je napraviti kao PR na ovaj GitHub repozitorij.
 
 Kandidat implementira **REST API** koji:
 
-- izlaže dvije metode opisane u [openapi/openapi.yaml](openapi/openapi.yaml);
-- u pozadini, kao **SOAP klijent**, poziva vanjsku platformu opisanu u [wsdl/wifi-platform.wsdl](wsdl/wifi-platform.wsdl);
+- izlaže dvije metode opisane u [openapi/openapi.yaml](src/main/resources/openapi/openapi.yaml);
+- u pozadini, kao **SOAP klijent**, poziva vanjsku platformu opisanu u [wsdl/wifi-platform.wsdl](src/main/resources/wsdl/wifi-platform.wsdl);
 - mapira isti poslovni model iz REST JSON-a u SOAP poruke i obratno.
 
 Operacija `updateCpeId` u SOAP-u i WSDL-u **mijenja WiFi konfiguraciju** CPE-a (SSID, pojas, šifriranje, lozinka itd.), iako naziv sadrži „CpeId“ — to je naziv operacije na platformi, ne samo promjena identifikatora.
@@ -134,7 +134,7 @@ curl -s -X POST "http://localhost:8080/platform" \
 
 | Datoteka | Opis |
 |----------|------|
-| [openapi/openapi.yaml](openapi/openapi.yaml) | OpenAPI **3.0.3** za REST API |
-| [wsdl/wifi-platform.wsdl](wsdl/wifi-platform.wsdl) | WSDL platforme (SOAP 1.1, document/literal) |
+| [openapi/openapi.yaml](src/main/resources/openapi/openapi.yaml) | OpenAPI **3.0.3** za REST API |
+| [wsdl/wifi-platform.wsdl](src/main/resources/wsdl/wifi-platform.wsdl) | WSDL platforme (SOAP 1.1, document/literal) |
 | [mockoon/platform-mock.json](mockoon/platform-mock.json) | Mockoon okruženje (generirano skriptom) |
 | [docker-compose.yml](docker-compose.yml) | Mockoon CLI kontejner |
