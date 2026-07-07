@@ -13,3 +13,31 @@ services:
       - ./mockoon/platform-mock.json:/data/platform-mock.json:ro
     ports:
       - "8080:3000"
+    networks:
+      - wifi-admin-network
+
+  wifi-admin:
+    build:
+      context: ./wifi-admin
+      dockerfile: Dockerfile
+    container_name: wifi-admin
+    depends_on:
+      - platform-mock
+    environment:
+      SERVER_PORT: 8081
+      WIFI_PLATFORM_URL: http://platform-mock:3000/platform
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_H2_CONSOLE_SETTINGS_WEB_ALLOW_OTHERS: "true"
+    ports:
+      - "8081:8081"
+    volumes:
+      - wifi-admin-data:/app/data
+    networks:
+      - wifi-admin-network
+
+volumes:
+  wifi-admin-data:
+
+networks:
+  wifi-admin-network:
+    driver: bridge

@@ -1,14 +1,20 @@
 # WiFi Admin
-
 Spring Boot REST API for reading and updating WiFi parameters for CPE/router devices.
 The public contract is JSON/REST. The external platform contract is SOAP 1.1, described by the provided WSDL and simulated locally with the Mockoon platform mock.
+
+## Pokretanje i testiranje
+Pokretanje aplikacije i Mockoon platforme preko Docker Compose-a:
+docker compose up --build
+GET http://localhost:8081/wifi-parameter/CPE_001
+PUT http://localhost:8081/wifi-parameter
+H2 http://localhost:8081/h2-console
+JDBC URL jdbc:h2:file:/app/data/wifi-admin
 
 Zbog ograničenog vremena i poslovnih obaveza, fokus sam stavio na najvažniji deo zadatka: čistu, testiranu i lako preglednu backend implementaciju.
 Opcioni frontend i dodatne produkcione komponente nisu implementirani u kodu, jer nisam želeo da ih dodam površno. Umesto toga, 
 enterprise architecture sekcija opisuje kako bih proširio sistem u realnom produkcionom okruženju.
 
 ## Current Implementation
-
 Implemented scope:
 
 - `GET /wifi-parameter/{cpeId}` reads WiFi configuration from the local database cache first.
@@ -31,7 +37,6 @@ Not implemented intentionally:
 - PostgreSQL is not used as the local runtime database, but PostgreSQL is covered through Testcontainers integration tests.
 
 ## Current Architecture
-
 ```mermaid
 flowchart LR
     Client[Insomnia / MojTelekom caller] --> Controller[REST Controller]
@@ -46,9 +51,7 @@ flowchart LR
     Service --> Audit[Audit Log Port]
     Audit --> DB
 ```
-
 Package responsibilities:
-
 - `api` - REST controller, request/response DTOs, JSON error handler.
 - `application` - use cases, validation, cache transaction service, scheduler orchestration.
 - `application.port` - interfaces used by application code, keeping infrastructure details out of the service layer.
@@ -120,22 +123,18 @@ sequenceDiagram
 ```
 
 Validation rules:
-
 - `cpeId`, `wifiBand`, and `ssid` are required.
 - If `encryptionType` is omitted, it defaults to `OPEN`.
 - `OPEN` does not require a password and blank password is normalized to `null`.
 - Non-`OPEN` encryption requires a non-blank password.
 
 Why platform response is saved:
-
 - The SOAP platform is the source of truth for updates.
 - The database stores the confirmed platform state, not only what the caller requested.
 - Audit log stores old/new SSID, old/new encryption type, password-changed flag, status, correlation ID, and timestamp. It does not store the actual password value.
 
 ## Scheduler Flow
-
 The scheduler is a cache freshness mechanism, not the primary source of truth for every request.
-
 ```mermaid
 flowchart TD
     Cron[Configured night cron] --> Job[Start sync_run]
@@ -149,9 +148,7 @@ flowchart TD
     Limit -- No --> Read
     Limit -- Yes --> Complete
 ```
-
 Current scheduler design:
-
 - CPE IDs are stored in `cpe_inventory`.
 - The scheduler reads only due candidates using `next_sync_at <= now`.
 - It always reads page `0` again after processing a batch, so paging does not skip rows while `next_sync_at` changes.
@@ -168,153 +165,29 @@ Why not full scan every night:
 - Scheduler is a controlled safety net for stale, failed, or prioritized devices.
 
 ## Data Model
-
 Main tables:
-
 - `wifi_configuration` - cached WiFi configuration returned by GET.
 - `cpe_inventory` - CPE/router inventory and sync metadata.
 - `sync_run` - scheduler execution history.
 - `wifi_audit_log` - successful WiFi update audit records.
 
-Useful local H2 queries:
-
-```sql
-select * from wifi_configuration;
-select * from cpe_inventory;
-select * from sync_run;
-select * from wifi_audit_log;
-```
-
-## Local Run
-
-Start the platform mock from the repository root that contains `docker-compose.yml`:
-
-```powershell
-docker compose up -d
-```
-
-Start the application:
-
-```powershell
-.\mvnw.cmd spring-boot:run
-```
-
-Application URL:
-
-```text
-http://localhost:8081
-```
-
-SOAP mock endpoint:
-
-```text
-http://localhost:8080/platform
-```
-
-Opening `http://localhost:8080` in a browser may show `Cannot GET`. That is expected because Mockoon exposes `/platform` for SOAP POST requests.
-
 ## Profiles And Security
-
 Default local run keeps endpoints open for easy task testing:
-
-```powershell
-.\mvnw.cmd spring-boot:run
-```
-
 Run with local API-key protection:
-
-```powershell
 $env:WIFI_ADMIN_API_KEY="dev-secret"
 .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local,secure
 ```
-
 Run production-like secure mode:
-
-```powershell
 $env:WIFI_ADMIN_API_KEY="replace-with-real-secret"
 $env:WIFI_PLATFORM_URL="http://localhost:8080/platform"
 .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=prod,secure
 ```
-
 When `secure` is active, business endpoints require:
-
-```http
 X-API-Key: dev-secret
-```
-
 `GET /actuator/health` stays public for container/orchestrator health checks. API keys, WiFi passwords, and full PUT request bodies are not logged.
 
-## Insomnia Examples
-
-GET existing or read-through cached configuration:
-
-```http
-GET http://localhost:8081/wifi-parameter/CPE_001
-```
-
-PUT valid WPA2 configuration:
-
-```http
-PUT http://localhost:8081/wifi-parameter
-Content-Type: application/json
-
-{
-  "cpeId": "CPE_001",
-  "wifiBand": "BAND_2_4_GHZ",
-  "ssid": "Moj-Novi-Wifi",
-  "encryptionType": "WPA2_PSK",
-  "password": "nova-lozinka-123"
-}
-```
-
-PUT open network without password:
-
-```http
-PUT http://localhost:8081/wifi-parameter
-Content-Type: application/json
-
-{
-  "cpeId": "CPE_001",
-  "wifiBand": "BAND_2_4_GHZ",
-  "ssid": "Guest-Wifi",
-  "encryptionType": "OPEN"
-}
-```
-
-PUT secure network without password returns `400`:
-
-```http
-PUT http://localhost:8081/wifi-parameter
-Content-Type: application/json
-
-{
-  "cpeId": "CPE_001",
-  "wifiBand": "BAND_2_4_GHZ",
-  "ssid": "Bad-Wifi",
-  "encryptionType": "WPA2_PSK"
-}
-```
-
-Expected error shape:
-
-```json
-{
-  "message": "Password is required when encryption type is WPA2_PSK",
-  "code": "VALIDATION_ERROR",
-  "correlationId": "..."
-}
-```
-
-## Tests
-
-Run all tests:
-
-```powershell
-.\mvnw.cmd clean test
-```
 
 The test suite uses:
-
 - JUnit 5 for unit and integration tests.
 - Spring Boot Test and MockMvc for REST integration tests.
 - AssertJ for readable assertions.
@@ -322,29 +195,19 @@ The test suite uses:
 - Mockoon Testcontainers for SOAP integration tests against a real containerized mock platform.
 
 ## SonarQube
-
 The repository includes `sonar-project.properties`. Run analysis against a local SonarQube server:
-
-```powershell
 .\mvnw.cmd clean verify sonar:sonar "-Dsonar.host.url=http://localhost:9000" "-Dsonar.token=<token>"
-```
 
 SonarQube was used during development to review security, maintainability, reliability, and security hotspots. The token is intentionally not stored in the repository.
-
 Current local findings after cleanup:
-
 - Security issues: 0
 - Reliability issues: 0
 - Maintainability issues: 0
 - Security hotspots: 0
 - Duplications: 0.0%
 
-If the local Quality Gate requires coverage, add JaCoCo XML coverage reporting and connect it to SonarQube.
-
 ## Enterprise Production Architecture Sketch
-
 The current project is intentionally small enough for the take-home task. In a real telecom production environment, this service would usually be one component in a larger platform.
-
 ```mermaid
 flowchart LR
     User[MojTelekom Web / Mobile] --> CDN[CDN + WAF]
@@ -371,9 +234,7 @@ flowchart LR
     Logs --> Loki[Grafana Loki or ELK]
     Vault[Vault / Cloud Secrets Manager] --> WifiAPI
 ```
-
 Recommended production components:
-
 - Frontend: React or mobile MojTelekom client calls only the API Gateway, never the internal service directly.
 - Edge: CDN/WAF protects against common attacks, request floods, malicious payloads, and bad IP reputation.
 - Nginx/Ingress: TLS termination, routing, request size limits, timeouts, and Kubernetes ingress policies.
@@ -389,14 +250,12 @@ Recommended production components:
 - Deployment: Docker image, Kubernetes Deployment, ConfigMaps, Secrets, readiness/liveness probes, HPA, and rolling updates.
 
 Enterprise scheduler options:
-
 - Small/medium scale: Spring scheduler with ShedLock so only one pod runs the job.
 - Larger scale: Spring Batch with restartability, skip/retry policies, partitioning, and job repository.
 - Very large scale: claim-based workers using PostgreSQL `FOR UPDATE SKIP LOCKED`, Kafka work queues, or a dedicated orchestration platform.
 - Best platform option: if the external SOAP platform later provides bulk or delta APIs, use those instead of polling each CPE.
 
 Enterprise OWASP Top 10 security approach:
-
 - Broken Access Control: enforce customer-to-CPE ownership before GET/PUT; never trust `cpeId` as proof of ownership.
 - Cryptographic Failures: TLS everywhere, mTLS internally where needed, secrets in Vault/Cloud Secrets Manager, no credentials in Git.
 - Injection: Bean Validation, enum binding, parameterized JPA access, no dynamic SQL or string-built SOAP.
@@ -409,7 +268,6 @@ Enterprise OWASP Top 10 security approach:
 - SSRF: strict outbound allow-list for platform URLs, no user-controlled SOAP target URL.
 
 Why Kafka/Elasticsearch are not in this take-home implementation:
-
 - The task contract only requires GET/PUT and optional scheduler/security/logging/profiles.
 - Adding Kafka or Elasticsearch locally would increase complexity without changing the required REST/SOAP behavior.
 - The README documents where they belong in production, while the code stays focused and reviewable.
