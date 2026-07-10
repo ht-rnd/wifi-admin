@@ -1,0 +1,57 @@
+### WiFi Admin API — sample requests (IntelliJ HTTP client / VS Code REST Client)
+@host = http://localhost:8081
+
+### Get an existing CPE
+GET {{host}}/wifi-parameter/CPE_001
+
+### Get an OPEN network (no password expected)
+GET {{host}}/wifi-parameter/CPE_003
+
+### Unknown CPE -> 404 CPE_NOT_FOUND
+GET {{host}}/wifi-parameter/CPE_999
+
+### Update a secured network -> 200
+PUT {{host}}/wifi-parameter
+Content-Type: application/json
+
+{
+  "cpeId": "CPE_001",
+  "wifiBand": "BAND_2_4_GHZ",
+  "ssid": "Office-2G",
+  "encryptionType": "WPA2_PSK",
+  "password": "new-pass-123"
+}
+
+### Switch a CPE to OPEN -> 200
+PUT {{host}}/wifi-parameter
+Content-Type: application/json
+
+{
+  "cpeId": "CPE_011",
+  "wifiBand": "BAND_2_4_GHZ",
+  "ssid": "Demo-Open",
+  "encryptionType": "OPEN"
+}
+
+### Business-rule violation: secured network without password -> 400 PASSWORD_REQUIRED
+PUT {{host}}/wifi-parameter
+Content-Type: application/json
+
+{
+  "cpeId": "CPE_001",
+  "wifiBand": "BAND_5_GHZ",
+  "ssid": "Office-5G",
+  "encryptionType": "WPA2_PSK"
+}
+
+### Structural violation: missing required wifiBand -> 400 VALIDATION_ERROR
+PUT {{host}}/wifi-parameter
+Content-Type: application/json
+
+{
+  "cpeId": "CPE_001",
+  "ssid": "Office"
+}
+
+### Health
+GET {{host}}/actuator/health

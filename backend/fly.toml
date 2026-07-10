@@ -1,0 +1,35 @@
+# Fly.io config for the WiFi Admin REST API.
+# App names are GLOBALLY unique on Fly — change "wifi-admin-api" if taken.
+# PLATFORM_SOAP_ENDPOINT must point at the deployed mock's public URL.
+#
+# Deploy from the backend/ directory (uses backend/Dockerfile):
+#   cd backend && fly deploy
+
+app = "wifi-admin-api"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # Update this if you renamed the mock app.
+  PLATFORM_SOAP_ENDPOINT = "https://wifi-admin-mock.fly.dev/platform"
+  JAVA_TOOL_OPTIONS = "-XX:MaxRAMPercentage=75"
+
+[http_service]
+  internal_port = 8081
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    interval = "15s"
+    timeout = "2s"
+    grace_period = "40s"
+    method = "GET"
+    path = "/actuator/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

@@ -1,0 +1,23 @@
+# Fly.io config for the WiFi platform SOAP mock.
+# App names are GLOBALLY unique on Fly — change "wifi-admin-mock" to something free
+# (e.g. "wifi-admin-mock-<yourname>") and keep the API's PLATFORM_SOAP_ENDPOINT in sync.
+#
+# Deploy from the REPOSITORY ROOT (so the Dockerfile can COPY mockoon/platform-mock.json):
+#   fly deploy --config deploy/fly/mock/fly.toml --dockerfile deploy/fly/mock/Dockerfile
+
+app = "wifi-admin-mock"
+primary_region = "fra"
+
+[build]
+  dockerfile = "deploy/fly/mock/Dockerfile"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

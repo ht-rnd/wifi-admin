@@ -3,3 +3,10 @@ package-lock.json
 .env
 *.log
 scripts/
+
+# AI tooling — not part of the deliverable
+.ijfw/
+ijfw/
+.claude/
+CLAUDE.md
+AGENTS.md

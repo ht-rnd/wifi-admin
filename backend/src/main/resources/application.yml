@@ -1,0 +1,84 @@
+# Base configuration shared by all profiles. Activate an environment with
+#   SPRING_PROFILES_ACTIVE=dev|prod   (or -Dspring-boot.run.profiles=dev)
+# Profile-specific overrides live in application-dev.yml / application-prod.yml.
+server:
+  port: 8081
+
+spring:
+  application:
+    name: wifi-admin
+
+  # Native API versioning (Spring Boot 4) is configured programmatically in WebConfig with a lenient
+  # first-path-segment resolver, so only /2.0 paths carry a version and legacy paths pass through untouched.
+
+  # Postgres store for cached CPE configs. Defaults suit docker-compose; override via env elsewhere.
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/wifiadmin}
+    username: ${SPRING_DATASOURCE_USERNAME:wifi}
+    password: ${SPRING_DATASOURCE_PASSWORD:wifi}
+  jpa:
+    hibernate:
+      ddl-auto: validate   # Flyway owns the schema; Hibernate only validates the mapping against it
+    open-in-view: false
+  flyway:
+    enabled: true
+
+# Application-specific configuration.
+app:
+  # Read-cache freshness: rows older than this are re-fetched from the platform on read.
+  cache:
+    max-age: 15m
+  # Nightly platform sync (cron + which CPE ids: prefix + 001..count).
+  sync:
+    cron: ${APP_SYNC_CRON:0 0 2 * * *}
+    zone: ${APP_SYNC_ZONE:Europe/Zagreb}
+    cpe-id-prefix: CPE_
+    count: 12
+  # At-rest encryption of the stored password. The AES-256 key is HKDF-derived from `secret` (not used raw);
+  # `key-version` tags new ciphertexts for rotation; `min-secret-length` is the fail-fast floor. Prod overrides
+  # `secret` to require the env var.
+  crypto:
+    secret: ${WIFI_DB_SECRET:0123456789abcdef0123456789abcdef}
+    key-version: v1
+    min-secret-length: 32
+  # JWT for the secured /2.0 endpoints. HS256 secret must be >= 32 chars; override JWT_SECRET in any non-local profile.
+  jwt:
+    secret: ${JWT_SECRET:dev-only-change-me-please-32-chars-min}
+    expiration-minutes: 15
+  # CORS: browser origins allowed to call the API (the frontend runs on a different port). Comma-separated env.
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:8082}
+
+# Upstream WiFi platform SOAP service. Override the endpoint per environment, e.g.
+#   PLATFORM_SOAP_ENDPOINT=http://platform-mock:3000/platform   (inside the Docker network)
+platform:
+  soap:
+    endpoint: ${PLATFORM_SOAP_ENDPOINT:http://localhost:8080/platform}
+    connect-timeout: 3s
+    read-timeout: 5s
+  # Retry for transient SOAP failures (native @Retryable, read via ${platform.retry.*}). Only
+  # PlatformException is retried; 404 is not.
+  retry:
+    max-retries: 2          # attempts = 1 + max-retries
+    delay: 200ms            # initial backoff
+    multiplier: 2.0         # exponential factor (200ms -> 400ms -> ...)
+    max-delay: 1s           # backoff cap
+
+# Actuator: expose health for readiness/liveness probes; keep the surface minimal.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+# Correlation id (set by MDCLoggingFilter) is prepended to every log line; levels are per-profile.
+logging:
+  pattern:
+    console: '%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{correlationId}] %logger{36} - %msg%n'
+    file: '%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{correlationId}] %logger{36} - %msg%n'
+  level:
+    com.ht.wifiadmin: INFO

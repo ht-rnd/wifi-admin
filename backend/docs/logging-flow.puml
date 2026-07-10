@@ -1,0 +1,47 @@
+@startuml
+title Request logging and observability
+
+skinparam shadowing false
+skinparam sequence {
+  ArrowColor #455A64
+  LifeLineBorderColor #90A4AE
+  LifeLineBackgroundColor #ECEFF1
+  ParticipantBorderColor #455A64
+  ParticipantBackgroundColor #F8FBFD
+}
+
+actor Client
+participant "MDCLoggingFilter" as MDC
+participant "RestEndpointLoggingAspect" as RestAop
+participant "Controller" as Controller
+participant "Service layer" as Service
+participant "MethodTracingAspect" as MethodAop
+participant "WifiPlatformSoapClient" as Soap
+participant "SOAP platform" as Platform
+collections "Logs\n[%X{correlationId}]" as Logs
+collections "Micrometer\nplatform.soap.calls" as Metrics
+
+Client -> MDC: HTTP request\noptional X-Correlation-Id
+MDC -> MDC: reuse id or generate UUID\nput id in SLF4J MDC
+MDC -> RestAop: continue filter chain
+MDC -> Logs: correlation id in every log line
+
+RestAop -> Logs: DEBUG request start\nmethod, URI, controller, args
+RestAop -> Controller: invoke endpoint
+Controller -> Service: business call
+
+Service -> MethodAop: service method / SOAP call
+MethodAop -> Logs: DEBUG service trace\n(dev profile)
+MethodAop -> Soap: time SOAP operation
+Soap -> Platform: SOAP request
+Platform --> Soap: SOAP response / fault
+MethodAop -> Logs: INFO duration\nWARN failure
+MethodAop -> Metrics: @Timed operation + exception tags
+
+Service --> Controller: DTO / exception
+Controller --> RestAop: response / exception
+RestAop -> Logs: DEBUG response + duration\nERROR on exception
+RestAop --> MDC: return
+MDC -> MDC: set response header\nclear MDC
+MDC --> Client: HTTP response\nX-Correlation-Id
+@enduml

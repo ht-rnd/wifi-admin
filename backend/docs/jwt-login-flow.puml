@@ -1,0 +1,49 @@
+@startuml
+title Login and JWT request authorization
+
+skinparam shadowing false
+skinparam sequence {
+  ArrowColor #455A64
+  LifeLineBorderColor #90A4AE
+  LifeLineBackgroundColor #ECEFF1
+  ParticipantBorderColor #455A64
+  ParticipantBackgroundColor #F8FBFD
+}
+
+actor Client
+participant "AuthController" as Auth
+database "UserRepository\napp_user" as Users
+participant "PasswordEncoder" as Encoder
+participant "JwtService" as Jwt
+participant "JwtAuthFilter" as Filter
+participant "SecurityContext" as Context
+participant "WifiControllerV2" as Api
+
+Client -> Auth: POST /auth/login\n{ username, password }
+Auth -> Users: findByUsername(username)
+Users --> Auth: UserEntity / empty
+Auth -> Encoder: matches(rawPassword, passwordHash)
+
+alt credentials valid
+  Auth -> Jwt: generateToken(user)
+  Jwt --> Auth: HS256 JWT\nsub=username, role=ADMIN/VIEWER, exp
+  Auth --> Client: 200 { token, role }
+else credentials invalid
+  Auth --> Client: 401 INVALID_CREDENTIALS
+end
+
+Client -> Filter: GET/PUT /2.0/...\nAuthorization: Bearer token
+Filter -> Jwt: isTokenValid(token)
+
+alt token valid
+  Filter -> Jwt: extractUsername + extractRole
+  Jwt --> Filter: username + role
+  Filter -> Context: set Authentication\nROLE_ADMIN or ROLE_VIEWER
+  Filter -> Api: continue request
+  Api --> Client: authorized response
+else missing / invalid / expired
+  Filter -> Api: continue unauthenticated
+  Api --> Client: 401 Unauthorized
+end
+
+@enduml

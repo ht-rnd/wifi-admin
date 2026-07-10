@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="940" viewBox="0 0 1500 940" role="img" aria-labelledby="title desc">
+  <title id="title">Startup and nightly sync UML sequence</title>
+  <desc id="desc">PlantUML-style sequence diagram for startup and scheduled sync into Postgres.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#222"/>
+    </marker>
+    <style>
+      .title { font: 700 24px Arial, sans-serif; fill: #111; }
+      .box { fill: #f8fbfd; stroke: #222; stroke-width: 1.4; }
+      .frame { fill: none; stroke: #222; stroke-width: 1.2; }
+      .frameHead { fill: #fff; stroke: #222; stroke-width: 1.1; }
+      .note { fill: #fff8c6; stroke: #222; stroke-width: 1.2; }
+      .head { font: 700 14px Arial, sans-serif; fill: #111; }
+      .txt { font: 13px Arial, sans-serif; fill: #111; }
+      .small { font: 12px Arial, sans-serif; fill: #111; }
+      .life { stroke: #9aa6ad; stroke-width: 1.1; stroke-dasharray: 6 5; }
+      .msg { stroke: #222; stroke-width: 1.4; marker-end: url(#arrow); }
+      .ret { stroke: #222; stroke-width: 1.2; stroke-dasharray: 5 4; marker-end: url(#arrow); }
+      .labelBg { fill: #fff; }
+    </style>
+  </defs>
+
+  <rect width="1500" height="940" fill="#fff"/>
+  <text class="title" x="575" y="42">Startup and nightly sync</text>
+
+  <g id="participants">
+    <rect class="box" x="42" y="78" width="150" height="50"/>
+    <text class="head" x="72" y="108">Spring runtime</text>
+    <rect class="box" x="238" y="78" width="190" height="50"/>
+    <text class="head" x="260" y="108">PlatformSyncService</text>
+    <rect class="box" x="474" y="78" width="150" height="50"/>
+    <text class="head" x="500" y="108">SyncProperties</text>
+    <rect class="box" x="674" y="78" width="126" height="50"/>
+    <text class="head" x="704" y="108">WifiService</text>
+    <rect class="box" x="850" y="78" width="205" height="50"/>
+    <text class="head" x="872" y="108">WifiPlatformSoapClient</text>
+    <rect class="box" x="1110" y="78" width="150" height="50"/>
+    <text class="head" x="1136" y="99">SOAP platform</text>
+    <text class="small" x="1162" y="117">Mockoon</text>
+    <rect class="box" x="1304" y="78" width="140" height="50"/>
+    <text class="head" x="1344" y="99">Postgres</text>
+    <text class="small" x="1340" y="117">wifi_config</text>
+  </g>
+
+  <line class="life" x1="117" y1="128" x2="117" y2="880"/>
+  <line class="life" x1="333" y1="128" x2="333" y2="880"/>
+  <line class="life" x1="549" y1="128" x2="549" y2="880"/>
+  <line class="life" x1="737" y1="128" x2="737" y2="880"/>
+  <line class="life" x1="952" y1="128" x2="952" y2="880"/>
+  <line class="life" x1="1185" y1="128" x2="1185" y2="880"/>
+  <line class="life" x1="1374" y1="128" x2="1374" y2="880"/>
+
+  <rect class="frame" x="58" y="155" width="420" height="160"/>
+  <rect class="frameHead" x="58" y="155" width="48" height="24"/>
+  <text class="small" x="70" y="172">alt</text>
+  <text class="txt" x="124" y="178">application startup</text>
+  <line class="msg" x1="117" y1="216" x2="333" y2="216"/>
+  <rect class="labelBg" x="153" y="197" width="145" height="18"/>
+  <text class="txt" x="160" y="210">ApplicationReadyEvent</text>
+  <line x1="58" y1="244" x2="478" y2="244" stroke="#222" stroke-width="1"/>
+  <text class="txt" x="124" y="272">nightly schedule</text>
+  <line class="msg" x1="117" y1="300" x2="333" y2="300"/>
+  <rect class="labelBg" x="144" y="272" width="182" height="20"/>
+  <text class="txt" x="152" y="287">02:00 Europe/Zagreb</text>
+
+  <line class="msg" x1="333" y1="360" x2="549" y2="360"/>
+  <rect class="labelBg" x="374" y="341" width="132" height="18"/>
+  <text class="txt" x="382" y="354">read prefix + count</text>
+  <line class="ret" x1="549" y1="400" x2="333" y2="400"/>
+  <rect class="labelBg" x="375" y="381" width="132" height="18"/>
+  <text class="txt" x="383" y="394">CPE_001 .. CPE_012</text>
+
+  <rect class="frame" x="230" y="440" width="1165" height="322"/>
+  <rect class="frameHead" x="230" y="440" width="54" height="24"/>
+  <text class="small" x="242" y="457">loop</text>
+  <text class="txt" x="300" y="458">for each configured CPE</text>
+  <line class="msg" x1="333" y1="500" x2="737" y2="500"/>
+  <rect class="labelBg" x="466" y="481" width="168" height="18"/>
+  <text class="txt" x="474" y="494">refreshFromPlatform(cpeId)</text>
+  <line class="msg" x1="737" y1="545" x2="952" y2="545"/>
+  <rect class="labelBg" x="799" y="526" width="92" height="18"/>
+  <text class="txt" x="807" y="539">getCpe(cpeId)</text>
+  <line class="msg" x1="952" y1="590" x2="1185" y2="590"/>
+  <rect class="labelBg" x="1028" y="571" width="96" height="18"/>
+  <text class="txt" x="1036" y="584">SOAP getCpeID</text>
+  <line class="ret" x1="1185" y1="635" x2="952" y2="635"/>
+  <rect class="labelBg" x="1010" y="616" width="146" height="18"/>
+  <text class="txt" x="1018" y="629">WifiConfigurationType</text>
+  <line class="ret" x1="952" y1="680" x2="737" y2="680"/>
+  <rect class="labelBg" x="800" y="661" width="102" height="18"/>
+  <text class="txt" x="808" y="674">platform model</text>
+  <line class="msg" x1="737" y1="724" x2="1374" y2="724"/>
+  <rect class="labelBg" x="998" y="705" width="188" height="18"/>
+  <text class="txt" x="1006" y="718">save(entity), upsert by cpe_id</text>
+
+  <rect class="note" x="572" y="738" width="230" height="54"/>
+  <text class="small" x="590" y="760">WifiService maps DTO to entity</text>
+  <text class="small" x="590" y="778">and refreshes sync timestamps.</text>
+
+  <rect class="frame" x="238" y="790" width="445" height="70"/>
+  <rect class="frameHead" x="238" y="790" width="42" height="24"/>
+  <text class="small" x="250" y="807">opt</text>
+  <text class="txt" x="300" y="808">one CPE fails</text>
+  <rect class="note" x="330" y="822" width="300" height="26"/>
+  <text class="small" x="348" y="840">log SKIPPED, continue with next CPE</text>
+
+  <rect class="note" x="215" y="875" width="236" height="34"/>
+  <text class="small" x="235" y="897">Log total / synced / skipped</text>
+</svg>

@@ -1,0 +1,17 @@
+# Production profile: quiet logging and NO insecure defaults — secrets must come from the environment,
+# so the app fails fast on startup if any of these are missing.
+spring:
+  datasource:
+    password: ${SPRING_DATASOURCE_PASSWORD}
+
+app:
+  crypto:
+    secret: ${WIFI_DB_SECRET}
+  jwt:
+    secret: ${JWT_SECRET}
+
+logging:
+  level:
+    root: WARN
+    com.ht.wifiadmin: INFO
+    org.apache.cxf: WARN

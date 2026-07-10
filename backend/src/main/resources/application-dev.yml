@@ -1,0 +1,5 @@
+# Development profile: verbose logging of the app and the SOAP client wire.
+logging:
+  level:
+    com.ht.wifiadmin: DEBUG
+    org.apache.cxf: INFO

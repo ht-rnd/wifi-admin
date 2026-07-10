@@ -13,3 +13,63 @@ services:
       - ./mockoon/platform-mock.json:/data/platform-mock.json:ro
     ports:
       - "8080:3000"
+
+  # Postgres store for the cached CPE configurations.
+  postgres:
+    image: postgres:17-alpine
+    container_name: wifi-admin-db
+    environment:
+      POSTGRES_DB: wifiadmin
+      POSTGRES_USER: wifi
+      POSTGRES_PASSWORD: wifi
+    volumes:
+      - wifi-admin-db-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wifi -d wifiadmin"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Candidate backend: REST API wrapping the SOAP platform.
+  # Reaches the mock and the database over the compose network by service name.
+  wifi-admin:
+    build:
+      # Repo root as context so the build stage can reach the shared wsdl/ contract
+      # (pom reads ${project.basedir}/../wsdl), which lives outside backend/.
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: wifi-admin
+    depends_on:
+      platform-mock:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    environment:
+      PLATFORM_SOAP_ENDPOINT: http://platform-mock:3000/platform
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/wifiadmin
+      SPRING_DATASOURCE_USERNAME: wifi
+      SPRING_DATASOURCE_PASSWORD: wifi
+      APP_SYNC_CRON: "0 0 2 * * *"
+      APP_SYNC_ZONE: Europe/Zagreb
+    ports:
+      - "8081:8081"
+
+  # Frontend SPA (React + nginx). Independent image from the backend; the built
+  # bundle is configured at container start via API_BASE_URL (see frontend/docker-
+  # entrypoint.sh). The browser calls the REST API from the host, so API_BASE_URL
+  # must be the host-published backend URL (localhost:8081), NOT the compose service
+  # name. UI is published on 8082 because 8081 is taken by the backend above.
+  wifi-admin-ui:
+    build: ./frontend
+    container_name: wifi-admin-ui
+    depends_on:
+      - wifi-admin
+    environment:
+      API_BASE_URL: "http://localhost:8081"
+    ports:
+      - "8082:80"
+
+volumes:
+  wifi-admin-db-data:

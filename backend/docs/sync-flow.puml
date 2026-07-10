@@ -1,0 +1,47 @@
+@startuml
+title Startup and nightly sync
+
+skinparam shadowing false
+skinparam sequence {
+  ArrowColor #455A64
+  LifeLineBorderColor #90A4AE
+  LifeLineBackgroundColor #ECEFF1
+  ParticipantBorderColor #455A64
+  ParticipantBackgroundColor #F8FBFD
+}
+
+actor "Spring runtime" as Spring
+participant "PlatformSyncService" as Sync
+participant "SyncProperties" as Props
+participant "WifiService" as Wifi
+participant "WifiPlatformSoapClient" as Soap
+participant "SOAP platform\n(Mockoon)" as Platform
+database "Postgres\nwifi_config" as DB
+
+alt application startup
+  Spring -> Sync: ApplicationReadyEvent
+else nightly schedule
+  Spring -> Sync: @Scheduled(cron, zone)\n02:00 Europe/Zagreb
+end
+
+Sync -> Props: read cpeIdPrefix + count
+Props --> Sync: CPE_001 .. CPE_012
+
+loop for each configured CPE
+  Sync -> Wifi: refreshFromPlatform(cpeId)
+  Wifi -> Soap: getCpe(cpeId)
+  Soap -> Platform: SOAP getCpeID
+  Platform --> Soap: WifiConfigurationType
+  Soap --> Wifi: platform model
+  Wifi -> Wifi: map DTO -> entity\nset lastSyncedAt / updatedAt
+  Wifi -> DB: save(entity)\nupsert by cpe_id
+  DB --> Wifi: saved row
+  Wifi --> Sync: WifiConfigurationDto
+end
+
+opt one CPE fails
+  Sync -> Sync: log SKIPPED\ncontinue next CPE
+end
+
+Sync -> Sync: log total / synced / skipped
+@enduml

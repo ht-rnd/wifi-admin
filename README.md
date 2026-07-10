@@ -137,4 +137,108 @@ curl -s -X POST "http://localhost:8080/platform" \
 | [openapi/openapi.yaml](openapi/openapi.yaml) | OpenAPI **3.0.3** za REST API |
 | [wsdl/wifi-platform.wsdl](wsdl/wifi-platform.wsdl) | WSDL platforme (SOAP 1.1, document/literal) |
 | [mockoon/platform-mock.json](mockoon/platform-mock.json) | Mockoon okruženje (generirano skriptom) |
-| [docker-compose.yml](docker-compose.yml) | Mockoon CLI kontejner |
+| [docker-compose.yml](docker-compose.yml) | Cijeli stack: Mockoon mock + Postgres + backend + frontend (UI) |
+| [backend/](backend/) | **Rješenje kandidata** — REST→SOAP backend (Spring Boot 4, Java 25) |
+| [frontend/](frontend/) | **Rješenje kandidata** — React SPA (Vite + shadcn/Base UI): login + RBAC tablica |
+| [deploy/fly/](deploy/fly/) | Fly.io konfiguracija za cloud deploy (mock + API) |
+
+---
+
+# Rješenje kandidata
+
+REST→SOAP wrapper implementiran u **Spring Boot 4.0 / Java 25 (LTS)**, u [`backend/`](backend/).
+Izlaže dvije REST metode iz `openapi.yaml` i u pozadini poziva SOAP platformu iz `wsdl`-a.
+
+- Detaljna dokumentacija (arhitektura, error-mapping, poslovna pravila, testovi): [`backend/README.md`](backend/README.md)
+- Primjeri poziva: [`backend/requests.http`](backend/requests.http)
+- **Frontend** (React SPA — login + RBAC tablica): [`frontend/`](frontend/), vidi [`frontend/README.md`](frontend/README.md)
+
+## Slojevi
+
+```
+controller (WifiController, WifiControllerV2,    → REST/JSON, validacija, HTTP statusi; /2.0 JWT + /auth
+            AuthController)
+service (IWifiService / impl.WifiService,        → poslovna pravila (lozinka vs. enkripcija),
+         validator, PlatformSyncService,            cache-aside + write-through, startup + noćni sync, JWT
+         JwtService)
+  ├── repository + model.jpa (Postgres cache)    → lozinka šifrirana at rest (AES-256-GCM, model.converter)
+  └── soap (WifiPlatformSoapClient)              → fault → iznimka (404/502)
+        platform.generated (CXF wsdl2java)       → JAX-WS klijent + JAXB beanovi iz WSDL-a
+```
+
+(Domenski tipovi su u `model.*`: `dto`, `jpa`, `mapper` (MapStruct), `converter`.)
+
+Endpointi: `GET /wifi-parameter/{cpeId}` → SOAP `getCpeID`; `PUT /wifi-parameter` → SOAP `updateCpeId`.
+Greške se mapiraju na **400 / 404 / 502** prema OpenAPI kontraktu.
+
+**SOAP klijent je generiran iz WSDL-a** `cxf-codegen-plugin`-om (`wsdl2java`, pri buildu, u
+`target/generated-sources/cxf`), pa uvijek prati kontrakt. `WifiPlatformSoapClient` je tanki adapter nad
+generiranim portom. CXF već emitira `soap:` envelope; platform namespace pinamo na `tns` da mock razumije
+zahtjev. Tri sitne prilagodbe zbog neuredog mocka (reset veze na `java.net.http` conduitu, `\n` prije
+`<?xml?>`, nedeklariran `tns:` u faultu) izolirane su u `PlatformClientConfig` + `LenientSoapResponseInterceptor`
+— detalji u [`backend/README.md`](backend/README.md).
+
+## Implementirano (uključujući dodatne zadatke)
+
+- **REST↔SOAP wrapper** — dva endpointa, validacija poslovnih pravila (lozinka vs. tip šifriranja), mapiranje grešaka na **400 / 404 / 502**.
+- **Baza + cache** (dodatni zadatak): Postgres kao materijalizirani read-cache — `GET` se poslužuje iz baze (cache-aside + TTL), `PUT` je write-through prema platformi (izvor istine). Lozinka je **šifrirana at rest** (AES-GCM).
+- **Startup + noćni scheduler** (dodatni zadatak): baza se sinkronizira odmah nakon starta aplikacije, a zatim svaki dan u 02:00 po `Europe/Zagreb` zoni (`APP_SYNC_CRON` + `APP_SYNC_ZONE`); jedan neuspjeh se logira, sync nastavlja.
+- **Logiranje i profili** (dodatni zadatak): correlation-id u logovima (MDC + AOP), `dev`/`prod` konfiguracija preko env varijabli (prod fail-fast bez tajni).
+- **Autentikacija & RBAC** (dodatni zadatak): nova verzionirana `/2.0` površina štićena **JWT**-om (ADMIN = GET+PUT, VIEWER = GET, bez tokena → 401), `GET /2.0/wifi-parameter` **paginirana lista** summary-ja (za frontend tablicu), `POST /auth/login`, BCrypt hashevi, Spring Boot 4 native versioning, **CORS** za frontend origin; **legacy endpointi ostaju otvoreni** (1:1 s ugovorom).
+- **Resilience & observability:** native `@Retryable` (Spring Boot 4, bez lib-a; policy preko `platform.retry.*`) retryja transient SOAP greške s exponential backoffom (404 se ne retryja); AOP aspekt mjeri trajanje SOAP poziva; Micrometer metrika `platform.soap.calls` na `/actuator/metrics`.
+- **Testovi:** unit (Surefire, `mvn test`) + integracijski `*IT` (Failsafe, `mvn verify`: WireMock stub platforme + **Postgres preko Testcontainersa**) — pokriva cache-hit, 404, i leniency interceptor. **JaCoCo** prag (≥ 80% linije / 55% grane) i **javadoc doclint** gate padaju build ako se prekrše.
+- **CI:** GitHub Actions `mvn clean verify` (JDK 25) na svaki push/PR na `main` — jednom komandom prolaze svi gateovi (unit, IT, coverage, doclint).
+- **React frontend** (dodatni zadatak): u [`frontend/`](frontend/) — React SPA (Vite + shadcn/**Base UI**) s loginom, auth kontekstom i **RBAC** tablicom (VIEWER read-only bez edit gumba, ADMIN edit preko modala); konzumira `/2.0` (JWT, **paginirana lista** summary-ja, single GET/PUT). Ships kao **Docker image** — compose servis `wifi-admin-ui` na `:8082`.
+
+### Sigurnost
+
+Priloženi OpenAPI ugovor ([openapi/openapi.yaml](openapi/openapi.yaml)) **ne definira security shemu**, pa
+**legacy** endpointi (`/wifi-parameter`) ostaju **otvoreni** — 1:1 s kontraktom, nepromijenjeni. Autentikacija
+je dodana na **novoj verzioniranoj `/2.0` površini** (JWT + RBAC), bez diranja legacy endpointa:
+
+- `/2.0/wifi-parameter` traži **JWT** (`Authorization: Bearer`) — **ADMIN** = GET+PUT, **VIEWER** = GET (PUT → 403), bez tokena → 401;
+- `POST /auth/login` (username/password → `{token, role}`); demo useri `admin`/`admin123` i `viewer`/`viewer123` (BCrypt, seed na startu);
+- verzioniranje preko Spring Boot 4 native `version` atributa; lozinka CPE-a **šifrirana at rest** (AES-256-GCM + HKDF), `prod` fail-fast bez tajni, servis stateless.
+
+Detalji: [`backend/README.md`](backend/README.md#security).
+
+### Preostalo (opcionalno)
+
+- **Fly.io deploy** — konfiguracija postoji u [`deploy/fly/`](deploy/fly/), ali nije aktivno deployano.
+- **JWT dodaci** — refresh tokeni, reset lozinke, registracija/CRUD korisnika (izvan opsega ovog zadatka).
+
+## Kako pokrenuti
+
+**A) Sve u Dockeru (preporučeno za ocjenjivanje)** — iz roota; jedan `up` diže **cijeli stack** (mock + Postgres + backend + UI):
+
+```bash
+docker compose up -d --build
+# UI:  http://localhost:8082   (login: admin/admin123 ili viewer/viewer123)
+# API: http://localhost:8081   |  mock (SOAP): http://localhost:8080/platform  |  Postgres: localhost:5432
+curl -s http://localhost:8081/wifi-parameter/CPE_001
+```
+
+UI (React) je na `:8082` i zove REST API na `:8081`. Interaktivna backend dokumentacija (Scalar) je na
+`http://localhost:8081/docs`, OpenAPI spec na `/openapi.yaml`, health na `/actuator/health`.
+
+**B) Razvoj (mock + baza u Dockeru, app lokalno):**
+
+```bash
+docker compose up -d platform-mock postgres
+cd backend && mvn spring-boot:run
+```
+
+**C) Cloud (Fly.io):** vidi [`deploy/fly/README.md`](deploy/fly/README.md).
+
+### Varijable okoline
+
+Zadane vrijednosti (A/B iznad) rade bez ikakve konfiguracije. U `prod` profilu
+(`SPRING_PROFILES_ACTIVE=prod`) dvije tajne **nemaju default**, pa se app **ruši na startu** ako nedostaju:
+
+| Varijabla (obavezna u prod) | Značenje |
+|-----------------------------|----------|
+| `SPRING_DATASOURCE_PASSWORD` | lozinka Postgres baze |
+| `WIFI_DB_SECRET` | 32-bajtni AES ključ za šifriranje WiFi lozinke u bazi |
+
+Ostale imaju default (override po okolini): `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`,
+`PLATFORM_SOAP_ENDPOINT`, `APP_SYNC_CRON`, `APP_SYNC_ZONE`. Puna tablica: [`backend/README.md`](backend/README.md#configuration).

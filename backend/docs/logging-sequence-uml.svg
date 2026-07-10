@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="980" viewBox="0 0 1540 980" role="img" aria-labelledby="title desc">
+  <title id="title">Logging and observability UML sequence</title>
+  <desc id="desc">PlantUML-style sequence diagram showing correlation id, REST AOP, service trace, SOAP timing and metrics.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#222"/>
+    </marker>
+    <style>
+      .title { font: 700 24px Arial, sans-serif; fill: #111; }
+      .box { fill: #f8fbfd; stroke: #222; stroke-width: 1.4; }
+      .note { fill: #fff8c6; stroke: #222; stroke-width: 1.2; }
+      .head { font: 700 13px Arial, sans-serif; fill: #111; }
+      .txt { font: 13px Arial, sans-serif; fill: #111; }
+      .small { font: 12px Arial, sans-serif; fill: #111; }
+      .life { stroke: #9aa6ad; stroke-width: 1.1; stroke-dasharray: 6 5; }
+      .msg { stroke: #222; stroke-width: 1.4; marker-end: url(#arrow); }
+      .ret { stroke: #222; stroke-width: 1.2; stroke-dasharray: 5 4; marker-end: url(#arrow); }
+      .labelBg { fill: #fff; }
+    </style>
+  </defs>
+
+  <rect width="1540" height="980" fill="#fff"/>
+  <text class="title" x="590" y="42">Request logging and observability</text>
+
+  <rect class="box" x="28" y="78" width="94" height="48"/><text class="head" x="54" y="107">Client</text>
+  <rect class="box" x="160" y="78" width="150" height="48"/><text class="head" x="176" y="107">MDCLoggingFilter</text>
+  <rect class="box" x="360" y="78" width="198" height="48"/><text class="head" x="380" y="107">RestEndpointLoggingAspect</text>
+  <rect class="box" x="610" y="78" width="120" height="48"/><text class="head" x="636" y="107">Controller</text>
+  <rect class="box" x="782" y="78" width="126" height="48"/><text class="head" x="806" y="107">Service layer</text>
+  <rect class="box" x="960" y="78" width="176" height="48"/><text class="head" x="982" y="107">MethodTracingAspect</text>
+  <rect class="box" x="1190" y="78" width="198" height="48"/><text class="head" x="1210" y="107">WifiPlatformSoapClient</text>
+  <rect class="box" x="1430" y="78" width="86" height="48"/><text class="head" x="1452" y="99">Logs +</text><text class="small" x="1447" y="117">metrics</text>
+
+  <line class="life" x1="75" y1="126" x2="75" y2="928"/>
+  <line class="life" x1="235" y1="126" x2="235" y2="928"/>
+  <line class="life" x1="459" y1="126" x2="459" y2="928"/>
+  <line class="life" x1="670" y1="126" x2="670" y2="928"/>
+  <line class="life" x1="845" y1="126" x2="845" y2="928"/>
+  <line class="life" x1="1048" y1="126" x2="1048" y2="928"/>
+  <line class="life" x1="1289" y1="126" x2="1289" y2="928"/>
+  <line class="life" x1="1473" y1="126" x2="1473" y2="928"/>
+
+  <line class="msg" x1="75" y1="170" x2="235" y2="170"/>
+  <rect class="labelBg" x="94" y="143" width="122" height="34"/>
+  <text class="txt" x="102" y="157">HTTP request</text>
+  <text class="small" x="102" y="172">optional X-Correlation-Id</text>
+
+  <rect class="note" x="252" y="198" width="258" height="58"/>
+  <text class="small" x="270" y="221">reuse incoming id or generate UUID</text>
+  <text class="small" x="270" y="239">put id in SLF4J MDC</text>
+
+  <line class="msg" x1="235" y1="292" x2="459" y2="292"/>
+  <rect class="labelBg" x="288" y="273" width="118" height="18"/>
+  <text class="txt" x="296" y="286">continue chain</text>
+  <line class="msg" x1="235" y1="338" x2="1473" y2="338"/>
+  <rect class="labelBg" x="650" y="319" width="390" height="18"/>
+  <text class="txt" x="658" y="332">correlation id appears in log pattern [%X{correlationId}]</text>
+
+  <line class="msg" x1="459" y1="392" x2="1473" y2="392"/>
+  <rect class="labelBg" x="780" y="373" width="330" height="18"/>
+  <text class="txt" x="788" y="386">DEBUG request start, method, URI, controller, args</text>
+  <line class="msg" x1="459" y1="448" x2="670" y2="448"/>
+  <rect class="labelBg" x="512" y="429" width="104" height="18"/>
+  <text class="txt" x="520" y="442">invoke endpoint</text>
+  <line class="msg" x1="670" y1="504" x2="845" y2="504"/>
+  <rect class="labelBg" x="706" y="485" width="96" height="18"/>
+  <text class="txt" x="714" y="498">business call</text>
+
+  <line class="msg" x1="845" y1="560" x2="1048" y2="560"/>
+  <rect class="labelBg" x="894" y="541" width="114" height="18"/>
+  <text class="txt" x="902" y="554">service/SOAP call</text>
+  <line class="msg" x1="1048" y1="616" x2="1473" y2="616"/>
+  <rect class="labelBg" x="1182" y="597" width="184" height="18"/>
+  <text class="txt" x="1190" y="610">DEBUG service trace in dev</text>
+  <line class="msg" x1="1048" y1="672" x2="1289" y2="672"/>
+  <rect class="labelBg" x="1116" y="653" width="140" height="18"/>
+  <text class="txt" x="1124" y="666">time SOAP operation</text>
+  <rect class="note" x="1204" y="702" width="170" height="44"/>
+  <text class="small" x="1220" y="724">SOAP request / response</text>
+  <line class="msg" x1="1048" y1="778" x2="1473" y2="778"/>
+  <rect class="labelBg" x="1188" y="759" width="170" height="18"/>
+  <text class="txt" x="1196" y="772">INFO duration, WARN failure</text>
+  <line class="msg" x1="1048" y1="824" x2="1473" y2="824"/>
+  <rect class="labelBg" x="1180" y="805" width="196" height="18"/>
+  <text class="txt" x="1188" y="818">@Timed platform.soap.calls tags</text>
+
+  <line class="ret" x1="845" y1="866" x2="670" y2="866"/>
+  <rect class="labelBg" x="718" y="847" width="98" height="18"/>
+  <text class="txt" x="726" y="860">DTO/exception</text>
+  <line class="ret" x1="670" y1="900" x2="459" y2="900"/>
+  <rect class="labelBg" x="518" y="881" width="114" height="18"/>
+  <text class="txt" x="526" y="894">response/error</text>
+  <line class="msg" x1="459" y1="932" x2="1473" y2="932"/>
+  <rect class="labelBg" x="806" y="913" width="286" height="18"/>
+  <text class="txt" x="814" y="926">DEBUG response + duration, ERROR on exception</text>
+
+  <rect class="note" x="42" y="735" width="266" height="66"/>
+  <text class="small" x="58" y="758">prod keeps payload DEBUG off;</text>
+  <text class="small" x="58" y="778">INFO SOAP timings and WARN failures</text>
+  <text class="small" x="58" y="796">remain visible.</text>
+</svg>

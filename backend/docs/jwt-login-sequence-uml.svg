@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="1040" viewBox="0 0 1540 1040" role="img" aria-labelledby="title desc">
+  <title id="title">Login and JWT authorization UML sequence</title>
+  <desc id="desc">PlantUML-style sequence diagram showing login, JWT issuing, bearer token validation, SecurityContext population and authorized API access.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#222"/>
+    </marker>
+    <style>
+      .title { font: 700 24px Arial, sans-serif; fill: #111; }
+      .box { fill: #f8fbfd; stroke: #222; stroke-width: 1.4; }
+      .db { fill: #f8fbfd; stroke: #222; stroke-width: 1.4; }
+      .frame { fill: none; stroke: #222; stroke-width: 1.2; }
+      .frameHead { fill: #fff; stroke: #222; stroke-width: 1.1; }
+      .note { fill: #fff8c6; stroke: #222; stroke-width: 1.2; }
+      .head { font: 700 13px Arial, sans-serif; fill: #111; }
+      .txt { font: 13px Arial, sans-serif; fill: #111; }
+      .small { font: 12px Arial, sans-serif; fill: #111; }
+      .life { stroke: #9aa6ad; stroke-width: 1.1; stroke-dasharray: 6 5; }
+      .msg { stroke: #222; stroke-width: 1.4; marker-end: url(#arrow); }
+      .ret { stroke: #222; stroke-width: 1.2; stroke-dasharray: 5 4; marker-end: url(#arrow); }
+      .labelBg { fill: #fff; }
+    </style>
+  </defs>
+
+  <rect width="1540" height="1040" fill="#fff"/>
+  <text class="title" x="560" y="42">Login and JWT request authorization</text>
+
+  <rect class="box" x="30" y="78" width="92" height="48"/><text class="head" x="55" y="107">Client</text>
+  <rect class="box" x="170" y="78" width="132" height="48"/><text class="head" x="190" y="107">AuthController</text>
+  <rect class="db" x="350" y="78" width="142" height="48"/><text class="head" x="382" y="99">UserRepository</text><text class="small" x="398" y="117">app_user</text>
+  <rect class="box" x="540" y="78" width="142" height="48"/><text class="head" x="560" y="107">PasswordEncoder</text>
+  <rect class="box" x="730" y="78" width="112" height="48"/><text class="head" x="756" y="107">JwtService</text>
+  <rect class="box" x="890" y="78" width="118" height="48"/><text class="head" x="912" y="107">JwtAuthFilter</text>
+  <rect class="box" x="1056" y="78" width="138" height="48"/><text class="head" x="1078" y="107">SecurityContext</text>
+  <rect class="box" x="1242" y="78" width="142" height="48"/><text class="head" x="1264" y="107">WifiControllerV2</text>
+
+  <line class="life" x1="76" y1="126" x2="76" y2="990"/>
+  <line class="life" x1="236" y1="126" x2="236" y2="990"/>
+  <line class="life" x1="421" y1="126" x2="421" y2="990"/>
+  <line class="life" x1="611" y1="126" x2="611" y2="990"/>
+  <line class="life" x1="786" y1="126" x2="786" y2="990"/>
+  <line class="life" x1="949" y1="126" x2="949" y2="990"/>
+  <line class="life" x1="1125" y1="126" x2="1125" y2="990"/>
+  <line class="life" x1="1313" y1="126" x2="1313" y2="990"/>
+
+  <line class="msg" x1="76" y1="166" x2="236" y2="166"/>
+  <rect class="labelBg" x="96" y="139" width="124" height="36"/>
+  <text class="txt" x="104" y="153">POST /auth/login</text>
+  <text class="small" x="104" y="170">{username,password}</text>
+
+  <line class="msg" x1="236" y1="220" x2="421" y2="220"/>
+  <rect class="labelBg" x="274" y="201" width="114" height="18"/>
+  <text class="txt" x="282" y="214">findByUsername</text>
+  <line class="ret" x1="421" y1="262" x2="236" y2="262"/>
+  <rect class="labelBg" x="285" y="243" width="94" height="18"/>
+  <text class="txt" x="293" y="256">User / empty</text>
+
+  <line class="msg" x1="236" y1="314" x2="611" y2="314"/>
+  <rect class="labelBg" x="354" y="295" width="140" height="18"/>
+  <text class="txt" x="362" y="308">matches(raw, hash)</text>
+
+  <rect class="frame" x="152" y="358" width="760" height="215"/>
+  <rect class="frameHead" x="152" y="358" width="48" height="24"/>
+  <text class="small" x="164" y="375">alt</text>
+  <text class="txt" x="216" y="376">credentials valid</text>
+  <line class="msg" x1="236" y1="420" x2="786" y2="420"/>
+  <rect class="labelBg" x="442" y="401" width="132" height="18"/>
+  <text class="txt" x="450" y="414">generateToken(user)</text>
+  <line class="ret" x1="786" y1="462" x2="236" y2="462"/>
+  <rect class="labelBg" x="398" y="443" width="236" height="18"/>
+  <text class="txt" x="406" y="456">HS256 JWT: sub, role, issuedAt, exp</text>
+  <line class="ret" x1="236" y1="504" x2="76" y2="504"/>
+  <rect class="labelBg" x="105" y="485" width="94" height="18"/>
+  <text class="txt" x="113" y="498">200 token+role</text>
+  <line x1="152" y1="526" x2="912" y2="526" stroke="#222" stroke-width="1"/>
+  <text class="txt" x="216" y="552">credentials invalid</text>
+  <line class="ret" x1="236" y1="568" x2="76" y2="568"/>
+  <rect class="labelBg" x="96" y="549" width="146" height="18"/>
+  <text class="txt" x="104" y="562">401 INVALID_CREDENTIALS</text>
+
+  <line class="msg" x1="76" y1="640" x2="949" y2="640"/>
+  <rect class="labelBg" x="318" y="613" width="330" height="36"/>
+  <text class="txt" x="326" y="627">GET/PUT /2.0/... with Authorization header</text>
+  <text class="small" x="326" y="644">Authorization: Bearer &lt;token&gt;</text>
+  <line class="msg" x1="949" y1="695" x2="786" y2="695"/>
+  <rect class="labelBg" x="826" y="676" width="94" height="18"/>
+  <text class="txt" x="834" y="689">isTokenValid</text>
+
+  <rect class="frame" x="730" y="735" width="670" height="220"/>
+  <rect class="frameHead" x="730" y="735" width="48" height="24"/>
+  <text class="small" x="742" y="752">alt</text>
+  <text class="txt" x="794" y="753">token valid</text>
+  <line class="msg" x1="949" y1="790" x2="786" y2="790"/>
+  <rect class="labelBg" x="806" y="771" width="126" height="18"/>
+  <text class="txt" x="814" y="784">extract sub + role</text>
+  <line class="msg" x1="949" y1="832" x2="1125" y2="832"/>
+  <rect class="labelBg" x="992" y="813" width="96" height="18"/>
+  <text class="txt" x="1000" y="826">set Authentication</text>
+  <line class="msg" x1="949" y1="874" x2="1313" y2="874"/>
+  <rect class="labelBg" x="1082" y="855" width="106" height="18"/>
+  <text class="txt" x="1090" y="868">continue request</text>
+  <line class="ret" x1="1313" y1="914" x2="76" y2="914"/>
+  <rect class="labelBg" x="612" y="895" width="136" height="18"/>
+  <text class="txt" x="620" y="908">authorized response</text>
+  <line x1="730" y1="930" x2="1400" y2="930" stroke="#222" stroke-width="1"/>
+  <text class="txt" x="794" y="948">missing / invalid / expired</text>
+  <line class="ret" x1="1313" y1="970" x2="76" y2="970"/>
+  <rect class="labelBg" x="650" y="951" width="112" height="18"/>
+  <text class="txt" x="658" y="964">401 Unauthorized</text>
+
+  <rect class="note" x="1000" y="590" width="290" height="46"/>
+  <text class="small" x="1018" y="612">Legacy endpoints, /auth/login, docs and</text>
+  <text class="small" x="1018" y="630">health stay permitAll.</text>
+</svg>

@@ -1,0 +1,392 @@
+openapi: 3.0.3
+info:
+  title: WiFi Admin API
+  description: >
+    REST API for reading and updating WiFi parameters.
+
+    The legacy endpoints are open and match the original contract. The
+    versioned 2.0 endpoints are documented separately because they require a
+    JWT bearer token from /auth/login and enforce RBAC: ADMIN can read and
+    update, while VIEWER can only read.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8081
+    description: Local backend
+
+tags:
+  - name: Legacy WiFi (open)
+    description: Original unversioned endpoints. No authentication.
+  - name: Authentication
+    description: Login endpoint used to obtain a JWT bearer token.
+  - name: WiFi 2.0 (JWT)
+    description: Versioned endpoints protected by JWT and RBAC.
+
+paths:
+  /wifi-parameter/{cpeId}:
+    get:
+      tags: [Legacy WiFi (open)]
+      summary: Get WiFi parameters for a CPE
+      description: Open legacy endpoint. No JWT is required.
+      operationId: getWifiParameter
+      parameters:
+        - name: cpeId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+          description: CPE identifier that must exist on the platform.
+      responses:
+        '200':
+          description: WiFi configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WifiConfiguration'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+
+  /wifi-parameter:
+    put:
+      tags: [Legacy WiFi (open)]
+      summary: Update WiFi parameters for a CPE
+      description: Open legacy endpoint. No JWT is required.
+      operationId: putWifiParameter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WifiConfiguration'
+      responses:
+        '200':
+          description: Confirmed configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WifiConfiguration'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Log in and get a JWT
+      description: >
+        Open endpoint. Send the returned token as Authorization: Bearer
+        <token> when calling the WiFi 2.0 endpoints.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: JWT token and role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/InvalidCredentials'
+
+  /2.0/wifi-parameter:
+    get:
+      tags: [WiFi 2.0 (JWT)]
+      summary: List WiFi configurations
+      description: >
+        JWT required. ADMIN and VIEWER can call this endpoint. Returns
+        paginated summaries from the local store; passwords are not included.
+      operationId: listWifiParametersV2
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+          description: Zero-based page number.
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+          description: Page size.
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            default: cpeId
+          description: Sort expression, for example cpeId or cpeId,desc.
+      responses:
+        '200':
+          description: Page of WiFi configuration summaries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageWifiConfigurationSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+    put:
+      tags: [WiFi 2.0 (JWT)]
+      summary: Update WiFi parameters
+      description: JWT required. ADMIN only; VIEWER receives 403.
+      operationId: putWifiParameterV2
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WifiConfiguration'
+      responses:
+        '200':
+          description: Confirmed configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WifiConfiguration'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+
+  /2.0/wifi-parameter/{cpeId}:
+    get:
+      tags: [WiFi 2.0 (JWT)]
+      summary: Get WiFi parameters for a CPE
+      description: JWT required. ADMIN and VIEWER can call this endpoint.
+      operationId: getWifiParameterV2
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: cpeId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+          description: CPE identifier.
+      responses:
+        '200':
+          description: WiFi configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WifiConfiguration'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT returned by /auth/login.
+
+  schemas:
+    WifiBand:
+      type: string
+      enum:
+        - BAND_2_4_GHZ
+        - BAND_5_GHZ
+      description: WiFi frequency band.
+
+    EncryptionType:
+      type: string
+      enum:
+        - OPEN
+        - WEP
+        - WPA_PSK
+        - WPA2_PSK
+        - WPA3_SAE
+        - WPA2_ENTERPRISE
+      description: Wireless encryption mode.
+
+    Role:
+      type: string
+      enum:
+        - ADMIN
+        - VIEWER
+      description: ADMIN can read and update; VIEWER can read only.
+
+    WifiConfiguration:
+      type: object
+      required:
+        - cpeId
+        - wifiBand
+        - ssid
+      properties:
+        cpeId:
+          type: string
+          maxLength: 64
+          description: CPE identifier.
+        wifiBand:
+          $ref: '#/components/schemas/WifiBand'
+        ssid:
+          type: string
+          maxLength: 32
+          description: Wireless network name. Required; maximum 32 characters.
+        encryptionType:
+          $ref: '#/components/schemas/EncryptionType'
+          description: Optional. Defaults to OPEN when omitted.
+        password:
+          type: string
+          nullable: true
+          maxLength: 63
+          description: >
+            Password business rules: not allowed for OPEN; required for every other
+            encryption type. WPA_PSK, WPA2_PSK and WPA3_SAE require 8-63 characters.
+
+    WifiConfigurationSummary:
+      type: object
+      description: Summary returned by GET /2.0/wifi-parameter. Password is intentionally omitted.
+      properties:
+        cpeId:
+          type: string
+          maxLength: 64
+        wifiBand:
+          $ref: '#/components/schemas/WifiBand'
+        ssid:
+          type: string
+          maxLength: 32
+        encryptionType:
+          $ref: '#/components/schemas/EncryptionType'
+        lastSyncedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Last sync time from the platform.
+
+    PageWifiConfigurationSummary:
+      type: object
+      description: Stable page response of WiFi configuration summaries.
+      required:
+        - content
+        - totalElements
+        - totalPages
+        - number
+        - size
+        - numberOfElements
+        - first
+        - last
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/WifiConfigurationSummary'
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        number:
+          type: integer
+        size:
+          type: integer
+        numberOfElements:
+          type: integer
+        first:
+          type: boolean
+        last:
+          type: boolean
+
+    LoginRequest:
+      type: object
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          format: password
+
+    LoginResponse:
+      type: object
+      required:
+        - token
+        - role
+      properties:
+        token:
+          type: string
+          description: JWT bearer token.
+        role:
+          $ref: '#/components/schemas/Role'
+
+    ErrorBody:
+      type: object
+      properties:
+        message:
+          type: string
+        code:
+          type: string
+
+  responses:
+    BadRequest:
+      description: Invalid input or malformed request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+    NotFound:
+      description: Unknown cpeId on the platform.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+    BadGateway:
+      description: Error while calling the external SOAP platform.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+    InvalidCredentials:
+      description: Invalid username or password.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+    Unauthorized:
+      description: Missing, invalid, or expired JWT token.
+    Forbidden:
+      description: Valid token, but the role is not allowed to perform this operation.
