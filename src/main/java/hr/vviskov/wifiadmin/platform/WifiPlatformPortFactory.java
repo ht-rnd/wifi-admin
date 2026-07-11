@@ -30,6 +30,7 @@ public final class WifiPlatformPortFactory {
         HTTPClientPolicy policy = new HTTPClientPolicy();
         policy.setConnectionTimeout(props.connectTimeout().toMillis());
         policy.setReceiveTimeout(props.readTimeout().toMillis());
+        policy.setVersion("1.1");
         conduit.setClient(policy);
         return port;
     }
