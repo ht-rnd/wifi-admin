@@ -1,0 +1,83 @@
+package ht.wifiadmin.matteozovic.wifadmin.soap;
+
+import ht.wifiadmin.matteozovic.wifadmin.client.SOAPClient;
+
+import ht.wifiadmin.matteozovic.wifadmin.config.SoapProperties;
+import org.glassfish.jaxb.runtime.marshaller.NamespacePrefixMapper;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.oxm.jaxb.Jaxb2Marshaller;
+import org.springframework.ws.client.support.interceptor.ClientInterceptor;
+
+import org.springframework.ws.soap.saaj.SaajSoapMessageFactory;
+import org.springframework.ws.transport.http.HttpUrlConnectionMessageSender;
+
+
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
+
+
+@Configuration
+public class SOAPConfig {
+
+
+
+
+    @Bean
+    public SOAPClient wifiPlatformClient(SoapProperties soapProperties,
+                                         Jaxb2Marshaller marshaller,
+                                         WiFiMapper wiFiMapper,
+                                         SaajSoapMessageFactory messageFactory,
+                                         HttpUrlConnectionMessageSender messageSender){
+        SOAPClient client=new SOAPClient(soapProperties.action().getCPE(), soapProperties.action().updateCPE(),wiFiMapper);
+        client.setDefaultUri(soapProperties.defaultUri());
+        client.setMarshaller(marshaller);
+        client.setUnmarshaller(marshaller);
+        client.setInterceptors(new ClientInterceptor[]{
+                new SoapLoggingInterceptor()});
+        client.setMessageFactory(messageFactory);
+        client.setMessageSender(messageSender);
+
+
+        return client;
+    }
+    @Bean
+    public Jaxb2Marshaller marshaller(){
+        Jaxb2Marshaller marshaller=new Jaxb2Marshaller();
+        marshaller.setContextPath("local.wifi_admin.platform.v1");
+        Map<String,Object> properties =new HashMap<>();
+        properties.put("org.glassfish.jaxb.namespacePrefixMapper",
+                new NamespacePrefixMapper() {
+                    @Override
+                    public String getPreferredPrefix(
+                            String namespaceUri,
+                            String suggestion,
+                            boolean requirePrefix
+                    ) {
+                        if ("http://wifi-admin.local/platform/v1".equals(namespaceUri)) {
+                            return "tns";
+                        }
+                      return suggestion;
+                    }
+                });
+        marshaller.setMarshallerProperties(properties);
+        return marshaller;
+    }
+
+    @Bean
+    public SaajSoapMessageFactory messageFactory() {
+        SanitizeSoap factory =new SanitizeSoap();
+        factory.afterPropertiesSet();
+        return factory;
+    }
+
+    @Bean
+    public HttpUrlConnectionMessageSender messageSender(){
+        HttpUrlConnectionMessageSender sender=new HttpUrlConnectionMessageSender();
+        sender.setConnectionTimeout(Duration.ofSeconds(3));
+        sender.setReadTimeout(Duration.ofSeconds(30));
+        return  sender;
+    }
+
+}
