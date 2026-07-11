@@ -4,8 +4,7 @@ package ht.wifiadmin.matteozovic.wifadmin.dto;
 
 import ht.wifiadmin.matteozovic.wifadmin.dto.constant.*;
 import jakarta.validation.constraints.*;
-import local.wifi_admin.platform.v1.EncryptionType;
-import local.wifi_admin.platform.v1.WifiBandType;
+
 
 
 public record WiFiConfigurationRequest(

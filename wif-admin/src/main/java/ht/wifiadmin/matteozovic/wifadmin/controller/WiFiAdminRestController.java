@@ -5,8 +5,6 @@ import ht.wifiadmin.matteozovic.wifadmin.client.SOAPClient;
 import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationRequest;
 import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationResponse;
 import jakarta.validation.Valid;
-import local.wifi_admin.platform.v1.GetCpeIdResponse;
-import local.wifi_admin.platform.v1.UpdateCpeIdResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;

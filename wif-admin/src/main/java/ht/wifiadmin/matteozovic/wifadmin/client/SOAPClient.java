@@ -1,7 +1,5 @@
 package ht.wifiadmin.matteozovic.wifadmin.client;
 
-
-import ht.wifiadmin.matteozovic.wifadmin.config.SoapProperties;
 import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationRequest;
 import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationResponse;
 import ht.wifiadmin.matteozovic.wifadmin.dto.constant.Encryption;
@@ -24,7 +22,7 @@ import org.springframework.ws.soap.saaj.SaajSoapMessage;
 import java.text.MessageFormat;
 
 public class SOAPClient extends WebServiceGatewaySupport {
-//    private final SoapProperties soapProperties;
+
 
     private static final String NAMESPACE = "http://wifi-admin.local/platform/v1";
     private final String getCPESoapAction;
