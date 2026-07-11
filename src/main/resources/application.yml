@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: wifi-admin
+
+server:
+  port: 8081
+
+wifi:
+  platform:
+    url: http://localhost:8080/platform
+    connect-timeout: 3s
+    read-timeout: 5s
+    log-envelopes: true

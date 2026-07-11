@@ -3,3 +3,28 @@ package-lock.json
 .env
 *.log
 scripts/
+
+# Maven
+target/
+*.class
+
+# IntelliJ
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Eclipse
+.classpath
+.project
+.settings/
+
+# VS Code
+.vscode/
+
+# Claude Code local settings (per-machine permissions)
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db
