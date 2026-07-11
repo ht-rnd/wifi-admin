@@ -29,7 +29,7 @@ public class WifiSyncScheduler {
                 repository.saveDomain(platform.getConfiguration(cpeId));
                 success++;
             } catch (Exception e) {
-                log.warn("Sync failed for cpeId={}: {}", cpeId, e.getMessage());
+                log.warn("Sync failed for cpeId={}", cpeId, e);
                 failed++;
             }
         }
