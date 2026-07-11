@@ -2,6 +2,19 @@ spring:
   application:
     name: wifi-admin
 
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5433/wifi_admin
+    username: wifi_admin
+    password: wifi_admin
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
 server:
   port: 8081
 
@@ -11,3 +24,6 @@ wifi:
     connect-timeout: 3s
     read-timeout: 5s
     log-envelopes: true
+  sync:
+    cron: "0 0 2 * * *"
+    batch-size: 100

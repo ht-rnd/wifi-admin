@@ -1,4 +1,19 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: wifi-admin-db
+    environment:
+      POSTGRES_DB: wifi_admin
+      POSTGRES_USER: wifi_admin
+      POSTGRES_PASSWORD: wifi_admin
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wifi_admin -d wifi_admin"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   platform-mock:
     image: mockoon/cli:9.2.0
     container_name: platform-mock
