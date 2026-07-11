@@ -55,6 +55,9 @@ Rules:
 - Structured JSON in prod (`logstash-logback-encoder`).
 - MDC `correlationId` set by a `Filter` from `X-Correlation-Id` header (generate if missing), propagate to SOAP call.
 - Log at INFO on entry/exit of service methods with cpeId; DEBUG for payloads; NEVER log passwords or full SOAP envelope in prod.
+- Sensitive fields (`password`, tokens, auth headers) NEVER logged — mask at boundary (custom `MaskingConverter` in logback, or explicit `"***"` in log arg).
+- Use `Marker` for security-relevant events (`AUTH_FAIL`, `PLATFORM_TIMEOUT`) so ops can filter/alert without regex.
+- Log level policy: WARN = actionable (retry exhausted, config fallback), ERROR = requires human intervention (uncaught, data corruption). INFO = state changes.
 
 ## Security
 
@@ -69,6 +72,23 @@ Rules:
 - **Persistence slice**: `@DataJpaTest` with Testcontainers PostgreSQL (NOT H2 — dialect drift is a real senior red flag).
 - **Platform adapter**: WireMock or MockWebServer serving canned SOAP envelopes; verify SOAPAction header, request XML shape, fault mapping.
 - **End-to-end**: `@SpringBootTest` + Testcontainers PG + WireMock for platform. One happy path per REST endpoint + one failure path per error category.
+
+### Test smells to avoid
+
+- `@SpringBootTest` used as unit test — spins full context (3s+), hides missing collaborators, invites hidden coupling. Use slice tests or plain Mockito.
+- `Thread.sleep` for async — use Awaitility with timeout, or expose latch/hook.
+- One `@Test` asserting three unrelated things — split, or use AssertJ `SoftAssertions` when they share setup.
+- Mocking types you own without a reason — prefer real instance for immutable value objects, mappers, config records.
+- Randomized data (`Instant.now()`, `Math.random()`) without a `Clock` injected — flaky by design.
+- Passing test that never fails: if you can delete a random assertion and the test still passes, delete the test.
+
+## Async & scheduling (Java 21)
+
+- Prefer **virtual threads** for IO-bound tasks: `spring.threads.virtual.enabled=true` (Boot 3.2+). Removes need for tuning a `ThreadPoolTaskExecutor` for typical REST + SOAP call fan-out.
+- `@Async` still fine for fire-and-forget events; wire a dedicated `Executor` bean, do NOT use the default `SimpleAsyncTaskExecutor` in prod.
+- `@Scheduled`: single-node OK for interview scope. Multi-instance prod → **ShedLock** (JDBC lock provider) or Quartz cluster mode. State the assumption explicitly in code comment.
+- Fixed delay vs fixed rate: `fixedDelay` for idempotent recovery jobs (waits for previous run), `fixedRate` only when overlap is safe.
+- Cancellation: schedulers must respect `Thread.currentThread().isInterrupted()` on long inner loops; else graceful shutdown hangs.
 
 ## Build
 
