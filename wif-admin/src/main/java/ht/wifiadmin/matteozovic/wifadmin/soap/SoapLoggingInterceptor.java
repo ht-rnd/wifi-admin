@@ -15,7 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-@Profile("dev")
+
 public class SoapLoggingInterceptor implements ClientInterceptor {
 
     private static final Logger log = LoggerFactory.getLogger(SoapLoggingInterceptor.class);

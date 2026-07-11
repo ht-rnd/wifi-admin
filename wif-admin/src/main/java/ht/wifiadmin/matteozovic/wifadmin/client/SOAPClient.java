@@ -53,9 +53,8 @@ public class SOAPClient extends WebServiceGatewaySupport {
         } catch (UnmarshallingFailureException exception) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
-                    MessageFormat.format("SOAP platform returned fault: {0} ",
-                            exception)
-            );
+                    "Invalid SOAP response from platform",
+                    exception);
         }
     }
 
@@ -73,9 +72,8 @@ public class SOAPClient extends WebServiceGatewaySupport {
         } catch (UnmarshallingFailureException exception) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
-                    MessageFormat.format("SOAP platform returned fault: {0} ",
-                            exception)
-            );
+                    "Invalid SOAP response from platform",
+                    exception);
         }
     }
 
@@ -95,8 +93,7 @@ public class SOAPClient extends WebServiceGatewaySupport {
         }
         return new ResponseStatusException(
                 HttpStatus.BAD_GATEWAY,
-                MessageFormat.format("SOAP platform returned fault ",null)
-        );
+                "SOAP platform returned fault ");
 
 
     }
@@ -127,7 +124,7 @@ public class SOAPClient extends WebServiceGatewaySupport {
 
                 saajMessage.saveChanges();
             } catch (SOAPException e) {
-                throw new RuntimeException();
+                throw new RuntimeException("Failed to prepare SOAP envelope", e);
             }
 
         };
