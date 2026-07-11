@@ -123,6 +123,27 @@
             </plugin>
 
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>patch-platform-package-info</id>
+                        <phase>process-sources</phase>
+                        <goals><goal>run</goal></goals>
+                        <configuration>
+                            <target>
+                                <replace
+                                    file="${project.build.directory}/generated-sources/cxf/hr/vviskov/wifiadmin/platform/generated/package-info.java"
+                                    token="elementFormDefault = jakarta.xml.bind.annotation.XmlNsForm.QUALIFIED)"
+                                    value="elementFormDefault = jakarta.xml.bind.annotation.XmlNsForm.QUALIFIED, xmlns = { @jakarta.xml.bind.annotation.XmlNs(prefix = &quot;tns&quot;, namespaceURI = &quot;http://wifi-admin.local/platform/v1&quot;) })"
+                                />
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
                 <groupId>org.apache.cxf</groupId>
                 <artifactId>cxf-codegen-plugin</artifactId>
                 <version>${cxf.version}</version>

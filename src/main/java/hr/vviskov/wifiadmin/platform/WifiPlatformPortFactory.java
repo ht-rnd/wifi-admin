@@ -32,6 +32,7 @@ public final class WifiPlatformPortFactory {
         policy.setReceiveTimeout(props.readTimeout().toMillis());
         policy.setVersion("1.1");
         conduit.setClient(policy);
+        ClientProxy.getClient(port).getInInterceptors().add(new StripXmlDeclarationInterceptor());
         return port;
     }
 }
