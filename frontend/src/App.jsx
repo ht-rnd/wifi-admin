@@ -2,6 +2,7 @@ import { useState } from 'react'
 import './App.css'
 
 const API_BASE = 'http://localhost:8081'
+const AUTH_HEADER = 'Basic ' + btoa('admin:admin')
 
 const WIFI_BANDS = ['BAND_2_4_GHZ', 'BAND_5_GHZ']
 const ENCRYPTION_TYPES = ['OPEN', 'WEP', 'WPA_PSK', 'WPA2_PSK', 'WPA3_SAE', 'WPA2_ENTERPRISE']
@@ -21,7 +22,9 @@ function App() {
     setSuccessMsg(null)
     setForm(null)
     try {
-      const res = await fetch(`${API_BASE}/wifi-parameter/${encodeURIComponent(cpeIdInput.trim())}`)
+      const res = await fetch(`${API_BASE}/wifi-parameter/${encodeURIComponent(cpeIdInput.trim())}`, {
+        headers: { 'Authorization': AUTH_HEADER },
+      })
       const data = await res.json()
       if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`)
       setForm(data)
@@ -42,7 +45,7 @@ function App() {
       if (!PASSWORD_REQUIRED.includes(body.encryptionType)) delete body.password
       const res = await fetch(`${API_BASE}/wifi-parameter`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Authorization': AUTH_HEADER, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
       const data = await res.json()
