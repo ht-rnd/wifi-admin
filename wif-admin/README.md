@@ -19,6 +19,7 @@ Spring Boot aplikacija koja izlaže REST API za dohvat i izmjenu WiFi parametara
 - [Testovi](#testovi)
 - [Korisne naredbe](#korisne-naredbe)
 - [Troubleshooting](#troubleshooting)
+- [Status dodatnih zadataka](#status-dodatnih-zadataka)
 
 ---
 
@@ -718,3 +719,15 @@ Dodatni endpoint:
 ```
 
 služi za direktan REST-to-SOAP pristup bez DB sloja i koristan je za usporedbu, testiranje i debugiranje SOAP komunikacije.
+
+---
+## Status dodatnih zadataka
+
+| Dodatni zadatak | Status |
+|---|---|
+| DB sloj i dohvat iz baze | Implementirano |
+| Scheduler sinkronizacija | Implementirano |
+| Konfigurabilno vrijeme sinkronizacije | Implementirano |
+| Konfigurabilan broj CPE-ova za sinkronizaciju | Implementirano |
+| Logiranje, sigurnost i profili | Implementirano |
+| React frontend | Nije implementirano |
