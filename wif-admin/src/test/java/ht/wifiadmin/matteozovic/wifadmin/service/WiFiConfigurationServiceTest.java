@@ -4,12 +4,11 @@ import ht.wifiadmin.matteozovic.wifadmin.persistence.WiFiEntityMapper;
 import ht.wifiadmin.matteozovic.wifadmin.persistence.entity.WiFiConfigurationEntity;
 import ht.wifiadmin.matteozovic.wifadmin.persistence.repository.WiFiConfigurationRepository;
 
-import ht.wifiadmin.matteozovic.wifadmin.wraper.client.SOAPClient;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationResponse;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.Encryption;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.WiFiBand;
+import ht.wifiadmin.matteozovic.wifadmin.wrapper.client.SOAPClient;
+import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationResponse;
+import ht.wifiadmin.matteozovic.wifadmin.dto.constant.Encryption;
+import ht.wifiadmin.matteozovic.wifadmin.dto.constant.WiFiBand;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.springframework.web.server.ResponseStatusException;
 

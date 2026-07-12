@@ -1,6 +1,6 @@
-package ht.wifiadmin.matteozovic.wifadmin.wraper.soap;
+package ht.wifiadmin.matteozovic.wifadmin.wrapper.soap;
 
-import ht.wifiadmin.matteozovic.wifadmin.wraper.client.SOAPClient;
+import ht.wifiadmin.matteozovic.wifadmin.wrapper.client.SOAPClient;
 
 import ht.wifiadmin.matteozovic.wifadmin.config.SoapProperties;
 import org.glassfish.jaxb.runtime.marshaller.NamespacePrefixMapper;

@@ -1,9 +1,8 @@
 package ht.wifiadmin.matteozovic.wifadmin.sceduler;
 
 import ht.wifiadmin.matteozovic.wifadmin.config.WiFiSyncProperties;
-import ht.wifiadmin.matteozovic.wifadmin.controller.WiFiAdminRestController;
 import ht.wifiadmin.matteozovic.wifadmin.service.WiFiConfigurationService;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationResponse;
+import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;

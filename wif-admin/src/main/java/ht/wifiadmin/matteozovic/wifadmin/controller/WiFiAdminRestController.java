@@ -1,7 +1,7 @@
 package ht.wifiadmin.matteozovic.wifadmin.controller;
 
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationRequest;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationResponse;
+import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationRequest;
+import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationResponse;
 import ht.wifiadmin.matteozovic.wifadmin.service.WiFiConfigurationService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;

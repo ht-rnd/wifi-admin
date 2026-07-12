@@ -1,6 +1,6 @@
 package ht.wifiadmin.matteozovic.wifadmin.persistence;
 
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationResponse;
+import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationResponse;
 import ht.wifiadmin.matteozovic.wifadmin.persistence.entity.WiFiConfigurationEntity;
 import org.springframework.stereotype.Component;
 

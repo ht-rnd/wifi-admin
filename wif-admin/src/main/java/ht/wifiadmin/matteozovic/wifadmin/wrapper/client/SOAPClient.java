@@ -1,10 +1,10 @@
-package ht.wifiadmin.matteozovic.wifadmin.wraper.client;
+package ht.wifiadmin.matteozovic.wifadmin.wrapper.client;
 
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationRequest;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationResponse;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.Encryption;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.WiFiBand;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.soap.WiFiSoapMapper;
+import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationRequest;
+import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationResponse;
+import ht.wifiadmin.matteozovic.wifadmin.dto.constant.Encryption;
+import ht.wifiadmin.matteozovic.wifadmin.dto.constant.WiFiBand;
+import ht.wifiadmin.matteozovic.wifadmin.wrapper.soap.WiFiSoapMapper;
 import jakarta.xml.soap.SOAPEnvelope;
 import jakarta.xml.soap.SOAPException;
 import jakarta.xml.soap.SOAPMessage;

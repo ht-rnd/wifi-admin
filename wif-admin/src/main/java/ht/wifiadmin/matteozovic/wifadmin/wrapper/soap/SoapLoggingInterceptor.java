@@ -1,4 +1,4 @@
-package ht.wifiadmin.matteozovic.wifadmin.wraper.soap;
+package ht.wifiadmin.matteozovic.wifadmin.wrapper.soap;
 
 
 import org.slf4j.Logger;

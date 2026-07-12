@@ -1,8 +1,8 @@
-package ht.wifiadmin.matteozovic.wifadmin.wraper.soap;
+package ht.wifiadmin.matteozovic.wifadmin.wrapper.soap;
 
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationRequest;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.Encryption;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.WiFiBand;
+import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationRequest;
+import ht.wifiadmin.matteozovic.wifadmin.dto.constant.Encryption;
+import ht.wifiadmin.matteozovic.wifadmin.dto.constant.WiFiBand;
 import local.wifi_admin.platform.v1.EncryptionType;
 import local.wifi_admin.platform.v1.UpdateCpeIdRequest;
 import local.wifi_admin.platform.v1.WifiBandType;

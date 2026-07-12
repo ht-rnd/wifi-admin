@@ -1,10 +1,9 @@
-package ht.wifiadmin.matteozovic.wifadmin.wraper.dto;
+package ht.wifiadmin.matteozovic.wifadmin.dto;
 
 
 
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.*;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.Encryption;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.WiFiBand;
+import ht.wifiadmin.matteozovic.wifadmin.dto.constant.Encryption;
+import ht.wifiadmin.matteozovic.wifadmin.dto.constant.WiFiBand;
 import jakarta.validation.constraints.*;
 
 

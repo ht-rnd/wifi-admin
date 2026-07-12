@@ -1,6 +1,6 @@
 package ht.wifiadmin.matteozovic.wifadmin.exceptions;
 
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.ErrorResponse;
+import ht.wifiadmin.matteozovic.wifadmin.dto.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;

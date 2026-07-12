@@ -1,8 +1,8 @@
 package ht.wifiadmin.matteozovic.wifadmin.service;
 
-import ht.wifiadmin.matteozovic.wifadmin.wraper.client.SOAPClient;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationRequest;
-import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationResponse;
+import ht.wifiadmin.matteozovic.wifadmin.wrapper.client.SOAPClient;
+import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationRequest;
+import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationResponse;
 import ht.wifiadmin.matteozovic.wifadmin.persistence.WiFiEntityMapper;
 import ht.wifiadmin.matteozovic.wifadmin.persistence.repository.WiFiConfigurationRepository;
 import org.springframework.http.HttpStatus;
