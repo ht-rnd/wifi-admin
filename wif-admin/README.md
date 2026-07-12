@@ -257,6 +257,7 @@ spring.jpa.show-sql=true
 spring.h2.console.enabled=true
 spring.h2.console.path=/h2-console
 ```
+H2 console je uključena u `dev` profilu, a isključena u `prd` profilu.
 
 H2 console dostupna je na:
 
@@ -555,6 +556,8 @@ Testovi pokrivaju:
 - mapiranje SOAP/REST grešaka
 - service sloj s mockanim repositoryjem i SOAP clientom
 - mapper iz REST requesta u SOAP request
+- scheduler sinkronizaciju
+- startup sinkronizaciju
 
 ---
 

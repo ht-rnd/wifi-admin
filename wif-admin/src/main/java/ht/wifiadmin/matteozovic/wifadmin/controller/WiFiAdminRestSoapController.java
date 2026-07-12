@@ -35,7 +35,7 @@ public class WiFiAdminRestSoapController {
     }
     @PutMapping
     public ResponseEntity<WiFiConfigurationResponse> putWiFiParameters(@Valid @RequestBody WiFiConfigurationRequest wiFiConfigurationRequest){
-        log.info(MessageFormat.format("PUT /wifi-parameter parameters: cpeId={0}, " +
+        log.info(MessageFormat.format("PUT /soap/wifi-parameter parameters: cpeId={0}, " +
                         "wifiBand={1}, " +
                         "ssid={2}, " +
                         "encryptionType={3}, " +
