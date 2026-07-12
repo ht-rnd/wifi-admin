@@ -1,8 +1,9 @@
 package ht.wifiadmin.matteozovic.wifadmin.soap;
 
-import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationRequest;
-import ht.wifiadmin.matteozovic.wifadmin.dto.constant.Encryption;
-import ht.wifiadmin.matteozovic.wifadmin.dto.constant.WiFiBand;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationRequest;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.Encryption;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.WiFiBand;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.soap.WiFiSoapMapper;
 import local.wifi_admin.platform.v1.EncryptionType;
 import local.wifi_admin.platform.v1.UpdateCpeIdRequest;
 import local.wifi_admin.platform.v1.WifiBandType;
@@ -12,9 +13,9 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-class WiFiMapperTest {
+class WiFiSoapMapperTest {
 
-    private final WiFiMapper mapper = new WiFiMapper();
+    private final WiFiSoapMapper mapper = new WiFiSoapMapper();
 
     @Test
     void toSoapUpdateRequest_mapsAllFieldsToSoapConfiguration() {

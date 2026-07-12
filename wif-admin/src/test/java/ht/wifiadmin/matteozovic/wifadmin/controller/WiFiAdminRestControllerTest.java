@@ -1,17 +1,12 @@
 package ht.wifiadmin.matteozovic.wifadmin.controller;
 
-import ht.wifiadmin.matteozovic.wifadmin.client.SOAPClient;
-import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationRequest;
-import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationResponse;
-import ht.wifiadmin.matteozovic.wifadmin.dto.constant.Encryption;
-import ht.wifiadmin.matteozovic.wifadmin.dto.constant.WiFiBand;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.client.SOAPClient;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationRequest;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationResponse;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.Encryption;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.WiFiBand;
 import ht.wifiadmin.matteozovic.wifadmin.exceptions.RestExceptionHandler;
-import ht.wifiadmin.matteozovic.wifadmin.soap.WiFiMapper;
-import local.wifi_admin.platform.v1.EncryptionType;
-import local.wifi_admin.platform.v1.GetCpeIdResponse;
-import local.wifi_admin.platform.v1.UpdateCpeIdResponse;
-import local.wifi_admin.platform.v1.WifiBandType;
-import local.wifi_admin.platform.v1.WifiConfigurationType;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.soap.WiFiSoapMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -34,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(WiFiAdminRestController.class)
-@Import({RestExceptionHandler.class, WiFiMapper.class})
+@Import({RestExceptionHandler.class, WiFiSoapMapper.class})
 class WiFiAdminRestControllerTest {
 
     @Autowired

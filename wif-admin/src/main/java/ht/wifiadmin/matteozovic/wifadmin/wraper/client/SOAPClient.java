@@ -1,10 +1,10 @@
-package ht.wifiadmin.matteozovic.wifadmin.client;
+package ht.wifiadmin.matteozovic.wifadmin.wraper.client;
 
-import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationRequest;
-import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationResponse;
-import ht.wifiadmin.matteozovic.wifadmin.dto.constant.Encryption;
-import ht.wifiadmin.matteozovic.wifadmin.dto.constant.WiFiBand;
-import ht.wifiadmin.matteozovic.wifadmin.soap.WiFiMapper;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationRequest;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.WiFiConfigurationResponse;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.Encryption;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.WiFiBand;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.soap.WiFiSoapMapper;
 import jakarta.xml.soap.SOAPEnvelope;
 import jakarta.xml.soap.SOAPException;
 import jakarta.xml.soap.SOAPMessage;
@@ -27,11 +27,11 @@ public class SOAPClient extends WebServiceGatewaySupport {
     private static final String NAMESPACE = "http://wifi-admin.local/platform/v1";
     private final String getCPESoapAction;
     private final String updateCPESoapAction;
-    private final WiFiMapper wifiMapper;
+    private final WiFiSoapMapper wifiSoapMapper;
 
-    public SOAPClient(String getCPESoapAction,String updateCPESoapAction, WiFiMapper wifiMapper) {
+    public SOAPClient(String getCPESoapAction,String updateCPESoapAction, WiFiSoapMapper wifiSoapMapper) {
 
-        this.wifiMapper = wifiMapper;
+        this.wifiSoapMapper = wifiSoapMapper;
         this.getCPESoapAction=getCPESoapAction;
         this.updateCPESoapAction=updateCPESoapAction;
     }
@@ -57,7 +57,7 @@ public class SOAPClient extends WebServiceGatewaySupport {
     }
 
     public WiFiConfigurationResponse putWiFiConfiguration(WiFiConfigurationRequest wiFiConfigurationRequest) {
-        UpdateCpeIdRequest request = wifiMapper.toSoapUpdateRequest(wiFiConfigurationRequest);
+        UpdateCpeIdRequest request = wifiSoapMapper.toSoapUpdateRequest(wiFiConfigurationRequest);
         try {
             logger.info("Using SAOP action:" + updateCPESoapAction);
             logger.info("Using URI:" + getDefaultUri());

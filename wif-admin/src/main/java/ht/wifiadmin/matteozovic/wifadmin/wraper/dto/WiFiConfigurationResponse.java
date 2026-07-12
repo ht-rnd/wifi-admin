@@ -1,8 +1,8 @@
-package ht.wifiadmin.matteozovic.wifadmin.dto;
+package ht.wifiadmin.matteozovic.wifadmin.wraper.dto;
 
 
-import ht.wifiadmin.matteozovic.wifadmin.dto.constant.Encryption;
-import ht.wifiadmin.matteozovic.wifadmin.dto.constant.WiFiBand;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.Encryption;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant.WiFiBand;
 
 
 public record WiFiConfigurationResponse(String cpeId,

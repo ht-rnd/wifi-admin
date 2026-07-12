@@ -1,6 +1,6 @@
-package ht.wifiadmin.matteozovic.wifadmin.soap;
+package ht.wifiadmin.matteozovic.wifadmin.wraper.soap;
 
-import ht.wifiadmin.matteozovic.wifadmin.client.SOAPClient;
+import ht.wifiadmin.matteozovic.wifadmin.wraper.client.SOAPClient;
 
 import ht.wifiadmin.matteozovic.wifadmin.config.SoapProperties;
 import org.glassfish.jaxb.runtime.marshaller.NamespacePrefixMapper;
@@ -27,10 +27,10 @@ public class SOAPConfig {
     @Bean
     public SOAPClient wifiPlatformClient(SoapProperties soapProperties,
                                          Jaxb2Marshaller marshaller,
-                                         WiFiMapper wiFiMapper,
+                                         WiFiSoapMapper wiFiSoapMapper,
                                          SaajSoapMessageFactory messageFactory,
                                          HttpUrlConnectionMessageSender messageSender){
-        SOAPClient client=new SOAPClient(soapProperties.action().getCPE(), soapProperties.action().updateCPE(),wiFiMapper);
+        SOAPClient client=new SOAPClient(soapProperties.action().getCPE(), soapProperties.action().updateCPE(), wiFiSoapMapper);
         client.setDefaultUri(soapProperties.defaultUri());
         client.setMarshaller(marshaller);
         client.setUnmarshaller(marshaller);

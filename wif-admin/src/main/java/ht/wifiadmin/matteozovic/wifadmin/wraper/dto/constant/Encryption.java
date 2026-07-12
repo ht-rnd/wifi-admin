@@ -1,4 +1,4 @@
-package ht.wifiadmin.matteozovic.wifadmin.dto.constant;
+package ht.wifiadmin.matteozovic.wifadmin.wraper.dto.constant;
 
 public enum Encryption {
     OPEN,
