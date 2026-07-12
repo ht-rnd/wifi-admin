@@ -6,10 +6,25 @@ services:
       - --data
       - /data/platform-mock.json
       - --port
-      - "3000"
+      - '3000'
       - --hostname
       - 0.0.0.0
     volumes:
       - ./mockoon/platform-mock.json:/data/platform-mock.json:ro
     ports:
-      - "8080:3000"
+      - '8080:3000'
+  
+  db:
+    image: 'postgres:latest'
+    container_name: ht_admin_wifi_db
+    environment:
+      - 'POSTGRES_DB=ht_admin_wifi'
+      - 'POSTGRES_PASSWORD=password'
+      - 'POSTGRES_USER=postgres'
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+volumes:
+  postgres_data:

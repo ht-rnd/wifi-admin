@@ -1,0 +1,102 @@
+plugins {
+    alias(libs.plugins.java)
+    alias(libs.plugins.spring.boot)
+    alias(libs.plugins.spring.dependency.management)
+    alias(libs.plugins.lombok)
+    alias(libs.plugins.jacoco)
+    alias(libs.plugins.wsdl2java)
+}
+
+group = "com.luv2code"
+version = "0.0.1-SNAPSHOT"
+description = "wifi-admin"
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation(libs.spring.boot.jpa)
+    implementation(libs.spring.boot.validation)
+    implementation(libs.spring.boot.security)
+    implementation(libs.spring.boot.web.services)
+    implementation(libs.spring.boot.flyway)
+
+    implementation(libs.flyway.postgresql)
+
+    implementation(libs.jakarta.xml.bind)
+    implementation(libs.jaxb.runtime)
+
+    runtimeOnly(libs.postgresql)
+
+    developmentOnly(libs.spring.boot.docker.compose)
+
+    testImplementation(libs.spring.boot.test)
+    testImplementation(libs.spring.boot.jpa.test)
+    testImplementation(libs.spring.boot.flyway.test)
+    testImplementation(libs.spring.boot.webmvc.test)
+    testImplementation(libs.spring.boot.webtestclient)
+    testImplementation(libs.spring.boot.testcontainers)
+    testImplementation(libs.testcontainers.postgresql)
+
+    testRuntimeOnly(libs.junit.launcher)
+}
+
+tasks.named("test") {
+    useJUnitPlatform()
+}
+
+wsdl2java {
+    cxfVersion.set("4.1.3")
+
+    wsdlDir.set(file("wsdl"))
+
+    generatedSourceDir.set(
+            file("build/generated/sources/wsdl2java")
+    )
+}
+
+sourceSets {
+    main {
+        java.srcDir(layout.buildDirectory.dir("generated/sources/wsdl2java"))
+    }
+}
+
+tasks.named("compileJava") {
+    dependsOn(tasks.named("wsdl2java"))
+}
+
+jacoco {
+    toolVersion = "0.8.14"
+}
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
+
+    afterEvaluate {
+        classDirectories.setFrom(files(classDirectories.files.collect {
+            fileTree(dir: it, exclude: [
+                    "**/com/luv2code/ht/wifiadmin/rest/dto/**",
+                    "**/com/luv2code/ht/wifiadmin/config/**",
+                    "**/com/luv2code/ht/wifiadmin/rest/handler/response/**",
+                    "**/com/luv2code/ht/wifiadmin/rest/handler/WifiAdminRestExceptionHandler*",
+                    "**/com/luv2code/ht/wifiadmin/util/**",
+                    "**/com/luv2code/ht/wifiadmin/wsdl/**",
+                    "**/com/luv2code/ht/wifiadmin/WifiAdminApplication*",
+                    "**/com/luv2code/ht/wifiadmin/soap/SoapConfig*",
+                    "**/local/wifi_admin/platform/v1/**"
+            ])
+        }))
+    }
+}

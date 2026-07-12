@@ -1,0 +1,20 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: wifi-admin
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  level:
+    root: INFO
+    org.springframework.web: WARN
+    org.springframework.ws.client.MessageTracing: WARN
+              
+wifi-admin:
+  soap:
+    actions:
+      get-cpe-id: "http://wifi-admin.local/platform/v1#getCpeID"
+      update-cpe-id: "http://wifi-admin.local/platform/v1#updateCpeId"

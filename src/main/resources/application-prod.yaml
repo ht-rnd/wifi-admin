@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DATABASE}
+    driver-class-name: org.postgresql.Driver
+    username: ${POSTGRES_USERNAME}
+    password: ${POSTGRES_PASSWORD}
+    
+wifi-admin:
+  soap:
+    endpoint: ${SOAP_PLATFORM_ENDPOINT_URL}
+  sync:
+    cron: ${SYNC_CRON}
+    batch-size: ${SYNC_BATCH_SIZE}
+  security:
+    encryption-key: ${SECURITY_CRYPTO_KEY}
+    api-key: ${SECURITY_API_KEY}

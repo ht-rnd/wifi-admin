@@ -1,0 +1,47 @@
+[versions]
+spring-boot = "4.1.0"
+dependency-management = "1.1.7"
+lombok-plugin = "9.0.0"
+testcontainers = "2.0.1"
+jaxb-runtime = "4.0.5"
+jakarta-xml-bind = "4.0.2"
+
+[libraries]
+
+# Spring Boot
+spring-boot-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa", version.ref = "spring-boot" }
+spring-boot-validation = { module = "org.springframework.boot:spring-boot-starter-validation", version.ref = "spring-boot" }
+spring-boot-security = { module = "org.springframework.boot:spring-boot-starter-security", version.ref = "spring-boot" }
+spring-boot-web-services = { module = "org.springframework.boot:spring-boot-starter-web-services", version.ref = "spring-boot" }
+spring-boot-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway", version.ref = "spring-boot" }
+spring-boot-docker-compose = { module = "org.springframework.boot:spring-boot-docker-compose", version.ref = "spring-boot" }
+
+# Flyway
+flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
+
+# JAXB
+jakarta-xml-bind = { module = "jakarta.xml.bind:jakarta.xml.bind-api", version.ref = "jakarta-xml-bind" }
+jaxb-runtime = { module = "org.glassfish.jaxb:jaxb-runtime", version.ref = "jaxb-runtime" }
+
+# Database
+postgresql = { module = "org.postgresql:postgresql" }
+
+# Testing
+spring-boot-test = { module = "org.springframework.boot:spring-boot-starter-test", version.ref = "spring-boot" }
+spring-boot-jpa-test = { module = "org.springframework.boot:spring-boot-starter-data-jpa-test", version.ref = "spring-boot" }
+spring-boot-flyway-test = { module = "org.springframework.boot:spring-boot-starter-flyway-test", version.ref = "spring-boot" }
+spring-boot-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test", version.ref = "spring-boot" }
+spring-boot-webtestclient = { module = "org.springframework.boot:spring-boot-webtestclient", version.ref = "spring-boot" }
+spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers", version.ref = "spring-boot" }
+
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql", version.ref = "testcontainers" }
+
+junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+
+[plugins]
+java = { id = "java" }
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "dependency-management" }
+lombok = { id = "io.freefair.lombok", version.ref = "lombok-plugin" }
+jacoco = { id = "jacoco" }
+wsdl2java = { id = "com.github.bjornvester.wsdl2java", version = "2.0.2" }

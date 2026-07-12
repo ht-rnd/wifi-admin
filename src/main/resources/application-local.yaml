@@ -1,0 +1,32 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ht_admin_wifi
+    username: postgres
+    password: password
+  jpa:
+    properties:
+      hibernate:
+        format_sql: true
+        generate_statistics: true
+        session:
+          events:
+            log:
+              LOG_QUERIES_SLOWER_THAN_MS: 500 # 0.5 seconds
+
+logging:
+  level:
+    root: INFO
+    com.example.wifiadmin: DEBUG
+    org.springframework.ws.client.MessageTracing.sent: TRACE
+    org.springframework.ws.client.MessageTracing.received: TRACE
+
+wifi-admin:
+  soap:
+    endpoint: http://localhost:8080/platform
+  sync:
+    cron: '0/30 * * * * *' # Every 30 seconds
+    batch-size: 4
+  security:
+    encryption-key: 'mySecret16CharKy' # Must be 16 characters long for AES-128
+    api-key: 'test'
+    
