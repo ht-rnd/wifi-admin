@@ -14,7 +14,9 @@ import org.springframework.ws.transport.http.HttpUrlConnectionMessageSender;
 
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 
@@ -29,18 +31,30 @@ public class SOAPConfig {
                                          Jaxb2Marshaller marshaller,
                                          WiFiSoapMapper wiFiSoapMapper,
                                          SaajSoapMessageFactory messageFactory,
-                                         HttpUrlConnectionMessageSender messageSender){
+                                         HttpUrlConnectionMessageSender messageSender,
+                                         SoapFaultInterceptor soapFaultInterceptor,
+                                         SoapLoggingInterceptor soapLoggingInterceptor
+                                        ){
         SOAPClient client=new SOAPClient(soapProperties.action().getCpe(), soapProperties.action().updateCpe(), wiFiSoapMapper);
         client.setDefaultUri(soapProperties.defaultUri());
         client.setMarshaller(marshaller);
         client.setUnmarshaller(marshaller);
-        client.setInterceptors(new ClientInterceptor[]{
-                new SoapLoggingInterceptor()});
         client.setMessageFactory(messageFactory);
         client.setMessageSender(messageSender);
-
-
+        List<ClientInterceptor> interceptors=new ArrayList<>();
+        interceptors.add(soapFaultInterceptor);
+        interceptors.add(soapLoggingInterceptor);
+        client.setInterceptors(interceptors.toArray(new ClientInterceptor[0]));
         return client;
+    }
+
+    @Bean
+    public SoapFaultInterceptor soapFaultInterceptor(){
+        return new SoapFaultInterceptor();
+    }
+    @Bean
+    public SoapLoggingInterceptor soapLoggingInterceptor(){
+        return new SoapLoggingInterceptor();
     }
     @Bean
     public Jaxb2Marshaller marshaller(){

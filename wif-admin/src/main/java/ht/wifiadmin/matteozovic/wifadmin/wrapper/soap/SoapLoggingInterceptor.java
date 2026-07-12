@@ -5,8 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ws.client.support.interceptor.ClientInterceptor;
 import org.springframework.ws.context.MessageContext;
-import org.springframework.ws.soap.SoapMessage;
-import org.springframework.ws.soap.client.SoapFaultClientException;
+
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -20,22 +19,13 @@ public class SoapLoggingInterceptor implements ClientInterceptor {
 
     @Override
     public boolean handleRequest(MessageContext messageContext) {
-
         logMessage("SOAP REQUEST", messageContext.getRequest());
-
         return true;
     }
 
     @Override
     public boolean handleResponse(MessageContext messageContext) {
         logMessage("SOAP RESPONSE", messageContext.getResponse());
-        if (messageContext.getResponse() instanceof SoapMessage) {
-            SoapMessage soapResponse = (SoapMessage) messageContext.getResponse();
-            if (soapResponse.getSoapBody().hasFault()) {
-                // Ako ima fault, baci SoapFaultClientException ručno
-                throw new SoapFaultClientException(soapResponse);
-            }
-        }
         return true;
     }
 
