@@ -220,11 +220,54 @@ soap.default-uri=http://localhost:8080/platform
 soap.action.get-cpe=http://wifi-admin.local/platform/v1#getCpeID
 soap.action.update-cpe=http://wifi-admin.local/platform/v1#updateCpeId
 
+spring.datasource.url=jdbc:h2:mem:wifi-admin-db
+spring.datasource.driver-class-name=org.h2.Driver
+spring.datasource.username=wifiadmin
+spring.datasource.password=
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+```
+Logiranje, scheduler i H2 console konfiguriraju se kroz profile.
+
+Development profil:
+```text
+wif-admin/src/main/resources/application-dev.properties
+```
+
+```properties
+logging.level.ht=INFO
+logging.level.org.springframework.ws.client.MessageTracing.sent=INFO
+logging.level.org.springframework.ws.client.MessageTracing.received=INFO
+
+
+spring.h2.console.enabled=true
+spring.h2.console.path=/h2-console
+
+wifi.sync.enabled=true
+wifi.sync.cron=0 */2 * * * *
+wifi.sync.cpe-ids=CPE_001,CPE_002,CPE_003,CPE_004,CPE_005
+wifi.sync.max-cpe=3
+```
+
+Production profil:
+```text
+wif-admin/src/main/resources/application-prd.properties
+```
+
+```properties
+logging.level.ht=INFO
+logging.level.org.springframework.ws.client.MessageTracing.sent=INFO
+logging.level.org.springframework.ws.client.MessageTracing.received=INFO
+
+
+spring.h2.console.enabled=false
+
 wifi.sync.enabled=true
 wifi.sync.cron=0 0 2 * * *
 wifi.sync.cpe-ids=CPE_001,CPE_002,CPE_003,CPE_004,CPE_005
 wifi.sync.max-cpe=3
 ```
+
 
 Napomena: za lokalno testiranje scheduler se može postaviti da radi češće, npr. svaki sat:
 
