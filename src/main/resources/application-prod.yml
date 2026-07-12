@@ -7,3 +7,5 @@ spring:
 wifi:
   platform:
     url: ${PLATFORM_URL}
+  security:
+    password-encryption-key: ${WIFI_ADMIN_ENCRYPTION_KEY}

@@ -14,9 +14,11 @@ import hr.vviskov.wifiadmin.web.generated.model.WifiBandDto;
 import hr.vviskov.wifiadmin.web.generated.model.WifiConfigurationDto;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import hr.vviskov.wifiadmin.config.SecurityConfig;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -28,7 +30,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = WifiController.class)
-@Import({WifiWebMapper.class, ApiExceptionHandler.class})
+@Import({WifiWebMapper.class, ApiExceptionHandler.class, SecurityConfig.class})
+@WithMockUser
 class WifiControllerTest {
 
     @Autowired

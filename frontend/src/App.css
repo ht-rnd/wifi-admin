@@ -185,6 +185,36 @@ body {
   background: #f5f5f5;
 }
 
+.input-eye-wrap {
+  flex: 1;
+  position: relative;
+  display: flex;
+}
+
+.input-eye-wrap input {
+  flex: 1;
+  padding-right: 36px;
+}
+
+.btn-eye {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #888;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  height: auto;
+}
+
+.btn-eye:hover {
+  color: #e20074;
+}
+
 /* ── Messages ── */
 .msg {
   padding: 10px 14px;

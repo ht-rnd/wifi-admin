@@ -1,0 +1,25 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  liquibase:
+    enabled: false
+
+wifi:
+  platform:
+    url: http://localhost:9999/platform
+    connect-timeout: 3s
+    read-timeout: 5s
+    log-envelopes: false
+  sync:
+    cron: "0 0 2 * * *"
+    batch-size: 100
+  security:
+    username: test
+    password: test
+    password-encryption-key: d2lmaS1hZG1pbi1sb2NhbC1zZWNyZXQta2V5LTEyMzQ=

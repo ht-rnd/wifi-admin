@@ -1,6 +1,6 @@
 package hr.vviskov.wifiadmin.service;
 
-import hr.vviskov.wifiadmin.db.WifiConfigurationRepository;
+import hr.vviskov.wifiadmin.db.WifiConfigurationStore;
 import hr.vviskov.wifiadmin.domain.EncryptionType;
 import hr.vviskov.wifiadmin.domain.WifiConfiguration;
 import hr.vviskov.wifiadmin.domain.exception.WifiValidationException;
@@ -17,17 +17,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class WifiService {
 
     private final WifiPlatformAdapter platform;
-    private final WifiConfigurationRepository repository;
+    private final WifiConfigurationStore store;
 
     public WifiConfiguration getConfiguration(String cpeId) {
         if (cpeId == null || cpeId.isBlank()) {
             throw new WifiValidationException("cpeId.blank", "cpeId must not be blank");
         }
         log.info("get configuration cpeId={}", cpeId);
-        return repository.findDomainById(cpeId).orElseGet(() -> {
+        return store.findById(cpeId).orElseGet(() -> {
             log.info("cache miss for cpeId={}, fetching from platform", cpeId);
             WifiConfiguration fromPlatform = platform.getConfiguration(cpeId);
-            repository.saveDomain(fromPlatform);
+            store.save(fromPlatform);
             return fromPlatform;
         });
     }
@@ -38,7 +38,7 @@ public class WifiService {
         validate(configuration);
         log.info("update configuration cpeId={}", configuration.cpeId());
         WifiConfiguration updated = platform.updateConfiguration(configuration);
-        repository.saveDomain(updated);
+        store.save(updated);
         return updated;
     }
 

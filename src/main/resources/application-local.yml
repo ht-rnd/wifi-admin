@@ -11,6 +11,7 @@ wifi:
   security:
     username: admin
     password: admin
+    password-encryption-key: d2lmaS1hZG1pbi1sb2NhbC1zZWNyZXQta2V5LTEyMzQ=
 
 logging:
   level:
