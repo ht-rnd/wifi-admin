@@ -19,6 +19,7 @@ import org.springframework.ws.client.core.support.WebServiceGatewaySupport;
 import org.springframework.ws.soap.SoapMessage;
 import org.springframework.ws.soap.client.SoapFaultClientException;
 import org.springframework.ws.soap.saaj.SaajSoapMessage;
+
 import java.text.MessageFormat;
 
 public class SOAPClient extends WebServiceGatewaySupport {
@@ -29,20 +30,20 @@ public class SOAPClient extends WebServiceGatewaySupport {
     private final String updateCPESoapAction;
     private final WiFiSoapMapper wifiSoapMapper;
 
-    public SOAPClient(String getCPESoapAction,String updateCPESoapAction, WiFiSoapMapper wifiSoapMapper) {
+    public SOAPClient(String getCPESoapAction, String updateCPESoapAction, WiFiSoapMapper wifiSoapMapper) {
 
         this.wifiSoapMapper = wifiSoapMapper;
-        this.getCPESoapAction=getCPESoapAction;
-        this.updateCPESoapAction=updateCPESoapAction;
+        this.getCPESoapAction = getCPESoapAction;
+        this.updateCPESoapAction = updateCPESoapAction;
     }
 
     public WiFiConfigurationResponse getWiFiConfiguration(String cpeId) {
         try {
             GetCpeIdRequest request = new GetCpeIdRequest();
             request.setCpeId(cpeId);
-            logger.info("Using SAOP action:" + getCPESoapAction);
+            logger.info("Using SOAP action:" + getCPESoapAction);
             logger.info("Using URI:" + getDefaultUri());
-            GetCpeIdResponse soapResponse=(GetCpeIdResponse) getWebServiceTemplate().marshalSendAndReceive(request, soapEnvelopeCallback(getCPESoapAction));
+            GetCpeIdResponse soapResponse = (GetCpeIdResponse) getWebServiceTemplate().marshalSendAndReceive(request, soapEnvelopeCallback(getCPESoapAction));
             return mapResponse(soapResponse.getConfiguration());
 
         } catch (SoapFaultClientException | WebServiceIOException exception) {
@@ -59,13 +60,13 @@ public class SOAPClient extends WebServiceGatewaySupport {
     public WiFiConfigurationResponse putWiFiConfiguration(WiFiConfigurationRequest wiFiConfigurationRequest) {
         UpdateCpeIdRequest request = wifiSoapMapper.toSoapUpdateRequest(wiFiConfigurationRequest);
         try {
-            logger.info("Using SAOP action:" + updateCPESoapAction);
+            logger.info("Using SOAP action:" + updateCPESoapAction);
             logger.info("Using URI:" + getDefaultUri());
-            UpdateCpeIdResponse soapResponse=(UpdateCpeIdResponse) getWebServiceTemplate().marshalSendAndReceive(request, soapEnvelopeCallback(updateCPESoapAction));
+            UpdateCpeIdResponse soapResponse = (UpdateCpeIdResponse) getWebServiceTemplate().marshalSendAndReceive(request, soapEnvelopeCallback(updateCPESoapAction));
 
 
             return mapResponse(soapResponse.getConfiguration());
-        } catch (SoapFaultClientException | WebServiceIOException  exception) {
+        } catch (SoapFaultClientException | WebServiceIOException exception) {
             throw mapSoapFault(exception, wiFiConfigurationRequest.cpeId());
         } catch (UnmarshallingFailureException exception) {
             throw new ResponseStatusException(
@@ -77,17 +78,15 @@ public class SOAPClient extends WebServiceGatewaySupport {
 
 
     private ResponseStatusException mapSoapFault(Exception exception, String cpeId) {
-        if (exception instanceof SoapFaultClientException) {
-            SoapFaultClientException soapFaultClientException = ((SoapFaultClientException) exception);
+        if (exception instanceof SoapFaultClientException soapFaultClientException) {
             String faultCode = soapFaultClientException.getFaultCode() != null ? soapFaultClientException.getFaultCode().getLocalPart() : "";
             String faultString = soapFaultClientException.getFaultStringOrReason();
-            if (faultCode.contains("NotFound") ||(faultString!=null&&faultString.contains("CPE not found"))) {
+            if (faultCode.contains("NotFound") || (faultString != null && faultString.contains("CPE not found"))) {
                 return new ResponseStatusException(HttpStatus.NOT_FOUND, MessageFormat.format("CPE {0} not found", cpeId));
             }
 
-        } else if (exception instanceof WebServiceIOException) {
-            WebServiceIOException webServiceIOException = ((WebServiceIOException) exception);
-            return new ResponseStatusException(HttpStatus.BAD_GATEWAY,MessageFormat.format("Connection error cause: {0}",webServiceIOException.getLocalizedMessage()));
+        } else if (exception instanceof WebServiceIOException webServiceIOException) {
+            return new ResponseStatusException(HttpStatus.BAD_GATEWAY, MessageFormat.format("Connection error cause: {0}", webServiceIOException.getLocalizedMessage()));
         }
         return new ResponseStatusException(
                 HttpStatus.BAD_GATEWAY,
@@ -128,11 +127,11 @@ public class SOAPClient extends WebServiceGatewaySupport {
         };
     }
 
-    private WiFiConfigurationResponse mapResponse(WifiConfigurationType configurationResponse){
+    private WiFiConfigurationResponse mapResponse(WifiConfigurationType configurationResponse) {
         return new WiFiConfigurationResponse(configurationResponse.getCpeId(),
                 WiFiBand.valueOf(configurationResponse.getWifiBand().value()),
                 configurationResponse.getSsid(),
-                configurationResponse.getEncryptionType()==null? Encryption.OPEN:Encryption.valueOf(configurationResponse.getEncryptionType().value()),
+                configurationResponse.getEncryptionType() == null ? Encryption.OPEN : Encryption.valueOf(configurationResponse.getEncryptionType().value()),
                 configurationResponse.getPassword());
     }
 

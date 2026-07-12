@@ -30,7 +30,7 @@ public class SOAPConfig {
                                          WiFiSoapMapper wiFiSoapMapper,
                                          SaajSoapMessageFactory messageFactory,
                                          HttpUrlConnectionMessageSender messageSender){
-        SOAPClient client=new SOAPClient(soapProperties.action().getCPE(), soapProperties.action().updateCPE(), wiFiSoapMapper);
+        SOAPClient client=new SOAPClient(soapProperties.action().getCpe(), soapProperties.action().updateCpe(), wiFiSoapMapper);
         client.setDefaultUri(soapProperties.defaultUri());
         client.setMarshaller(marshaller);
         client.setUnmarshaller(marshaller);

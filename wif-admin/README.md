@@ -1,134 +1,32 @@
-## Running the application
+# WiFi Admin
 
-### Prerequisites
+Spring Boot aplikacija koja izlaže REST API za dohvat i izmjenu WiFi parametara CPE uređaja. Aplikacija u pozadini komunicira sa SOAP platformom, mapira REST JSON model u SOAP XML model i obrnuto, te proširuje osnovni zadatak lokalnim DB cacheom i schedulerom za sinkronizaciju.
 
-Before running the application, make sure the following tools are installed:
+## Sadržaj
 
-* Java 21
-* Docker and Docker Compose
-* Maven, or use the included Maven Wrapper
-
-The application is a Spring Boot REST service that acts as a wrapper around a mocked SOAP platform.
-
----
-
-## 1. Start the SOAP platform mock
-
-From the project root directory, start the Mockoon SOAP platform mock:
-
-```bash
-docker compose up -d
-```
-
-The SOAP mock platform will be available at:
-
-```text
-http://localhost:8080/platform
-```
-
-To check whether the container is running:
-
-```bash
-docker compose ps
-```
-
-To stop the mock platform:
-
-```bash
-docker compose down
-```
+- [Pregled rješenja](#pregled-rješenja)
+- [Arhitektura](#arhitektura)
+- [Endpointi](#endpointi)
+- [Preduvjeti](#preduvjeti)
+- [Pokretanje aplikacije](#pokretanje-aplikacije)
+- [Konfiguracija](#konfiguracija)
+- [H2 baza i H2 console](#h2-baza-i-h2-console)
+- [Primjeri REST poziva](#primjeri-rest-poziva)
+- [Validacija](#validacija)
+- [Error handling](#error-handling)
+- [Scheduler sinkronizacija](#scheduler-sinkronizacija)
+- [Logiranje, sigurnost i profili](#logiranje-sigurnost-i-profili)
+- [Testovi](#testovi)
+- [Korisne naredbe](#korisne-naredbe)
+- [Troubleshooting](#troubleshooting)
 
 ---
 
-## 2. Run the Spring Boot application
+## Pregled rješenja
 
-Go to the Spring Boot application directory:
+Aplikacija implementira REST wrapper oko postojeće SOAP platforme za WiFi konfiguraciju.
 
-```bash
-cd wif-admin
-```
-
-Run the application with Maven Wrapper:
-
-```bash
-./mvnw spring-boot:run
-```
-
-On Windows, use:
-
-```bash
-mvnw.cmd spring-boot:run
-```
-
-Alternatively, if Maven is installed globally:
-
-```bash
-mvn spring-boot:run
-```
-
-The REST application will start on:
-
-```text
-http://localhost:8081
-```
-
-The port is configured in:
-
-```text
-src/main/resources/application.properties
-```
-
----
-
-## 3. Configuration
-
-The SOAP platform URL and SOAPAction values are configured in:
-
-```text
-src/main/resources/application.properties
-```
-
-Example:
-
-```properties
-server.port=8081
-
-soap.default-uri=http://localhost:8080/platform
-soap.action.get-cpe=http://wifi-admin.local/platform/v1#getCpeID
-soap.action.update-cpe=http://wifi-admin.local/platform/v1#updateCpeId
-```
-
-The default active profile is `dev`, configured with:
-
-```properties
-spring.profiles.default=dev
-```
-
-Development-specific logging is configured in:
-
-```text
-src/main/resources/application-dev.properties
-```
-
-Production-specific logging is configured in:
-
-```text
-src/main/resources/application-prd.properties
-```
-
----
-
-## 4. REST API usage
-
-### Get WiFi configuration
-
-Request:
-
-```http
-GET http://localhost:8081/wifi-parameter/CPE_001
-```
-
-Example response:
+Osnovni REST model sadrži:
 
 ```json
 {
@@ -140,18 +38,280 @@ Example response:
 }
 ```
 
+Implementirano je:
+
+- REST API prema OpenAPI specifikaciji
+- direktni REST-to-SOAP wrapper endpoint za usporedbu/debugiranje
+- SOAP client prema WSDL-u
+- SOAPAction handling
+- namespace/prefix prilagodba za SOAP mock
+- REST ↔ SOAP mapiranje
+- centralizirano mapiranje grešaka
+- validacija REST requesta
+- timeout handling prema SOAP platformi
+- lokalni DB sloj s H2 bazom
+- dohvat WiFi konfiguracije iz lokalne baze
+- scheduler za sinkronizaciju baze sa SOAP platformom
+- startup sinkronizacija
+- konfiguracijski profili
+- maskiranje passworda u logovima
+- controller, service i mapper testovi
+
 ---
 
-### Update WiFi configuration
+## Arhitektura
 
-Request:
+Aplikacija ima dva REST sloja:
+
+| Endpoint grupa | Svrha | Izvor podataka |
+|---|---|---|
+| `/wifi-parameter` | Službeni OpenAPI-kompatibilni REST API s dodatnim DB slojem | Lokalna H2 baza; `PUT` ažurira SOAP platformu i bazu |
+| `/soap/wifi-parameter` | Tehnički/direct SOAP wrapper endpoint | Direktno SOAP platforma |
+
+### Glavni flow za `/wifi-parameter`
+
+```text
+REST client
+   ↓
+WiFiAdminRestController
+   ↓
+WiFiConfigurationService
+   ↓
+H2 database / SOAPClient
+   ↓
+SOAP mock platform
+```
+
+`GET /wifi-parameter/{cpeId}` vraća podatke iz lokalne baze.
+
+`PUT /wifi-parameter` ažurira konfiguraciju na SOAP platformi i zatim sprema ažurirano stanje u lokalnu bazu.
+
+### Direct SOAP flow za `/soap/wifi-parameter`
+
+```text
+REST client
+   ↓
+WiFiAdminRestSoapController
+   ↓
+SOAPClient
+   ↓
+SOAP mock platform
+```
+
+Ovaj endpoint je dodatni tehnički endpoint koji zaobilazi bazu i direktno demonstrira osnovni REST-to-SOAP wrapper.
+
+---
+
+## Endpointi
+
+### Službeni OpenAPI endpointi
+
+```http
+GET /wifi-parameter/{cpeId}
+PUT /wifi-parameter
+```
+
+Ovi endpointi koriste lokalnu bazu kao izvor podataka za dohvat, a SOAP platformu za dohvat/sinkronizaciju i update.
+
+### Direct SOAP endpointi
+
+```http
+GET /soap/wifi-parameter/{cpeId}
+PUT /soap/wifi-parameter
+```
+
+Ovi endpointi direktno pozivaju SOAP platformu. Korisni su za debugiranje i provjeru komunikacije sa SOAP mockom.
+
+---
+
+## Preduvjeti
+
+Potrebno je imati instalirano:
+
+- Java 21
+- Docker i Docker Compose
+- Maven ili Maven Wrapper iz projekta
+
+Projekt koristi Spring Boot, Spring Web MVC, Spring Web Services, Spring Data JPA, H2 i CXF code generation za generiranje SOAP klasa iz WSDL-a.
+
+---
+
+## Pokretanje aplikacije
+
+### 1. Pokretanje SOAP mock platforme
+
+Iz root direktorija repozitorija pokrenuti:
+
+```bash
+docker compose up -d
+```
+
+SOAP mock platforma dostupna je na:
+
+```text
+http://localhost:8080/platform
+```
+
+Provjera containera:
+
+```bash
+docker compose ps
+```
+
+Zaustavljanje mock platforme:
+
+```bash
+docker compose down
+```
+
+---
+
+### 2. Pokretanje Spring Boot aplikacije
+
+Ući u Spring Boot modul:
+
+```bash
+cd wif-admin
+```
+
+Pokretanje preko Maven Wrappera:
+
+```bash
+./mvnw spring-boot:run
+```
+
+Na Windowsu:
+
+```bash
+mvnw.cmd spring-boot:run
+```
+
+Ako je Maven instaliran globalno:
+
+```bash
+mvn spring-boot:run
+```
+
+Aplikacija se pokreće na:
+
+```text
+http://localhost:8081
+```
+
+---
+
+## Konfiguracija
+
+Glavna konfiguracija nalazi se u:
+
+```text
+wif-admin/src/main/resources/application.properties
+```
+
+Primjer osnovne konfiguracije:
+
+```properties
+server.port=8081
+spring.profiles.default=dev
+
+soap.default-uri=http://localhost:8080/platform
+soap.action.get-cpe=http://wifi-admin.local/platform/v1#getCpeID
+soap.action.update-cpe=http://wifi-admin.local/platform/v1#updateCpeId
+
+wifi.sync.enabled=true
+wifi.sync.cron=0 0 2 * * *
+wifi.sync.cpe-ids=CPE_001,CPE_002,CPE_003,CPE_004,CPE_005
+wifi.sync.max-cpe=3
+```
+
+Napomena: za lokalno testiranje scheduler se može postaviti da radi češće, npr. svaki sat:
+
+```properties
+wifi.sync.cron=0 0 * * * *
+```
+
+Za noćnu sinkronizaciju preporučena vrijednost je:
+
+```properties
+wifi.sync.cron=0 0 2 * * *
+```
+
+---
+
+## H2 baza i H2 console
+
+Aplikacija koristi in-memory H2 bazu.
+
+Primjer konfiguracije:
+
+```properties
+spring.datasource.url=jdbc:h2:mem:wifi-admin-db
+spring.datasource.driver-class-name=org.h2.Driver
+spring.datasource.username=wifiadmin
+spring.datasource.password=
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+
+spring.h2.console.enabled=true
+spring.h2.console.path=/h2-console
+```
+
+H2 console dostupna je na:
+
+```text
+http://localhost:8081/h2-console
+```
+
+Login podaci:
+
+```text
+Driver Class: org.h2.Driver
+JDBC URL:     jdbc:h2:mem:wifi-admin-db
+User Name:    wifiadmin
+Password:     <prazno>
+```
+
+Ako se H2 console ne otvara, provjeriti:
+
+- da aplikacija radi na portu `8081`
+- da je property `spring.h2.console.enabled=true` ispravno napisan
+- da je u `pom.xml` dodan `spring-boot-h2console`
+
+---
+
+## Primjeri REST poziva
+
+### 1. Dohvat konfiguracije iz lokalne baze
+
+```http
+GET http://localhost:8081/wifi-parameter/CPE_001
+```
+
+Primjer odgovora:
+
+```json
+{
+  "cpeId": "CPE_001",
+  "wifiBand": "BAND_2_4_GHZ",
+  "ssid": "Office-2G",
+  "encryptionType": "WPA2_PSK",
+  "password": "seed-wifi-01"
+}
+```
+
+Napomena: budući da ovaj endpoint čita iz baze, baza mora biti napunjena startup sinkronizacijom, schedulerom ili prethodnim `PUT` pozivom.
+
+---
+
+### 2. Ažuriranje konfiguracije preko službenog endpointa
 
 ```http
 PUT http://localhost:8081/wifi-parameter
 Content-Type: application/json
 ```
 
-Example body:
+Body:
 
 ```json
 {
@@ -163,7 +323,35 @@ Example body:
 }
 ```
 
-Example response:
+Ovaj poziv:
+
+1. validira REST request
+2. mapira REST model u SOAP request
+3. poziva SOAP platformu
+4. mapira SOAP response u REST response
+5. sprema rezultat u lokalnu bazu
+6. vraća REST JSON response
+
+---
+
+### 3. Direktni SOAP-backed GET
+
+```http
+GET http://localhost:8081/soap/wifi-parameter/CPE_001
+```
+
+Ovaj endpoint ne čita iz baze, nego direktno poziva SOAP platformu.
+
+---
+
+### 4. Direktni SOAP-backed PUT
+
+```http
+PUT http://localhost:8081/soap/wifi-parameter
+Content-Type: application/json
+```
+
+Body:
 
 ```json
 {
@@ -177,30 +365,26 @@ Example response:
 
 ---
 
-## 5. Validation rules
+## Validacija
 
-The REST API validates incoming requests before calling the SOAP platform.
+REST API validira ulazne podatke prije poziva SOAP platforme.
 
-Required fields:
+Obavezna polja:
 
-* `cpeId`
-* `wifiBand`
-* `ssid`
+- `cpeId`
+- `wifiBand`
+- `ssid`
 
-Optional fields:
+Opcionalna polja:
 
-* `encryptionType`
-* `password`
+- `encryptionType`
+- `password`
 
-If `encryptionType` is not provided, it defaults to:
+Ako `encryptionType` nije poslan, tretira se kao `OPEN`.
 
-```text
-OPEN
-```
+Za zaštićene tipove enkripcije password je obavezan.
 
-For secured encryption types, a password is required.
-
-Example invalid request:
+Primjer neispravnog requesta:
 
 ```json
 {
@@ -211,7 +395,7 @@ Example invalid request:
 }
 ```
 
-Example error response:
+Primjer odgovora:
 
 ```json
 {
@@ -222,9 +406,9 @@ Example error response:
 
 ---
 
-## 6. Error responses
+## Error handling
 
-The API returns standardized error responses in the following format:
+Aplikacija koristi centralizirani exception handler i vraća greške u standardiziranom formatu:
 
 ```json
 {
@@ -233,15 +417,13 @@ The API returns standardized error responses in the following format:
 }
 ```
 
-Common HTTP statuses:
+| HTTP status | Code | Opis |
+|---|---|---|
+| `400 Bad Request` | `VALIDATION_ERROR` | Neispravan JSON, nedostajuća polja ili validacijska greška |
+| `404 Not Found` | `CPE_NOT_FOUND` | CPE ne postoji u bazi ili SOAP platforma vraća `CPE not found` |
+| `502 Bad Gateway` | `SOAP_PLATFORM_ERROR` | SOAP fault, timeout, komunikacijska greška ili neispravan SOAP response |
 
-| Status            | Meaning                                                                       |
-| ----------------- | ----------------------------------------------------------------------------- |
-| `400 Bad Request` | Invalid request body, validation error, or malformed JSON                     |
-| `404 Not Found`   | CPE was not found on the SOAP platform                                        |
-| `502 Bad Gateway` | SOAP platform error, timeout, invalid SOAP response, or communication failure |
-
-Example `404` response:
+Primjer `404` odgovora:
 
 ```json
 {
@@ -250,7 +432,7 @@ Example `404` response:
 }
 ```
 
-Example `502` response:
+Primjer `502` odgovora:
 
 ```json
 {
@@ -261,79 +443,278 @@ Example `502` response:
 
 ---
 
-## 7. Running tests
+## Scheduler sinkronizacija
 
-From the `wif-admin` directory, run:
+Aplikacija ima scheduler koji sinkronizira lokalnu bazu sa SOAP platformom.
 
-```bash
-./mvnw clean test
+Konfiguracija:
+
+```properties
+wifi.sync.enabled=true
+wifi.sync.cron=0 0 2 * * *
+wifi.sync.cpe-ids=CPE_001,CPE_002,CPE_003,CPE_004,CPE_005
+wifi.sync.max-cpe=3
 ```
 
-On Windows:
+Značenje:
 
-```bash
-mvnw.cmd clean test
-```
+- `wifi.sync.enabled` uključuje ili isključuje sinkronizaciju
+- `wifi.sync.cron` definira vrijeme izvođenja
+- `wifi.sync.cpe-ids` definira popis CPE ID-jeva za sinkronizaciju
+- `wifi.sync.max-cpe` ograničava koliko CPE-ova se sinkronizira u jednom izvođenju
 
-Or, if Maven is installed globally:
+Scheduler dohvaća konfiguracije sa SOAP platforme i sprema ih u lokalnu H2 bazu.
 
-```bash
-mvn clean test
-```
-
-The test suite includes:
-
-* REST controller tests
-* request validation tests
-* malformed JSON handling test
-* SOAP error mapping test
-* REST-to-SOAP mapper tests
+Osim scheduled izvođenja, aplikacija ima i startup sinkronizaciju koja pokušava napuniti bazu odmah pri pokretanju aplikacije.
 
 ---
 
-## 8. Useful development commands
+## Logiranje, sigurnost i profili
 
-Start SOAP mock:
+Aplikacija koristi SLF4J/Spring Boot logging.
+
+REST request logira relevantne metapodatke:
+
+- `cpeId`
+- `wifiBand`
+- `ssid`
+- `encryptionType`
+
+Password se ne logira u otvorenom obliku. U REST logu prikazuje se kao maskirana vrijednost:
+
+```text
+password=*********
+```
+
+SOAP XML logovi se dodatno maskiraju tako da se vrijednost unutar `<password>` taga zamijeni zvjezdicama uz zadržavanje duljine passworda.
+
+Primjer:
+
+```xml
+<tns:password>************</tns:password>
+```
+
+Konfiguracijski profili:
+
+```text
+application.properties
+application-dev.properties
+application-prd.properties
+```
+
+Default profil:
+
+```properties
+spring.profiles.default=dev
+```
+
+Pokretanje s produkcijskim profilom:
+
+```bash
+java -jar target/*.war --spring.profiles.active=prd
+```
+
+ili:
+
+```bash
+SPRING_PROFILES_ACTIVE=prd java -jar target/*.war
+```
+
+---
+
+## Testovi
+
+Pokretanje testova:
+
+```bash
+cd wif-admin
+./mvnw clean test
+```
+
+Na Windowsu:
+
+```bash
+cd wif-admin
+mvnw.cmd clean test
+```
+
+Ako je Maven instaliran globalno:
+
+```bash
+cd wif-admin
+mvn clean test
+```
+
+Testovi pokrivaju:
+
+- REST controller za `/wifi-parameter`
+- direct SOAP controller za `/soap/wifi-parameter`
+- validacijske greške
+- malformed JSON
+- mapiranje SOAP/REST grešaka
+- service sloj s mockanim repositoryjem i SOAP clientom
+- mapper iz REST requesta u SOAP request
+
+---
+
+## Korisne naredbe
+
+Pokretanje SOAP mocka:
 
 ```bash
 docker compose up -d
 ```
 
-Stop SOAP mock:
+Zaustavljanje SOAP mocka:
 
 ```bash
 docker compose down
 ```
 
-Run Spring Boot application:
+Pokretanje aplikacije:
 
 ```bash
 cd wif-admin
 ./mvnw spring-boot:run
 ```
 
-Run tests:
+Pokretanje testova:
 
 ```bash
 cd wif-admin
 ./mvnw clean test
 ```
 
-Build the application:
+Build aplikacije:
 
 ```bash
 cd wif-admin
 ./mvnw clean package
 ```
 
-Run packaged application:
-
-```bash
-java -jar target/*.jar
-```
-
-If the build produces a WAR file instead of a JAR, run:
+Pokretanje buildanog WAR artefakta:
 
 ```bash
 java -jar target/*.war
 ```
+
+---
+
+## Troubleshooting
+
+### `GET /wifi-parameter/CPE_001` vraća 404
+
+`/wifi-parameter` endpoint čita iz lokalne baze. Ako baza nije napunjena, dobit ćeš `404`.
+
+Rješenja:
+
+1. provjeri da SOAP mock radi
+2. pokreni aplikaciju tako da startup sync napuni bazu
+3. pričekaj scheduled sync
+4. napravi `PUT /wifi-parameter` koji će spremiti zapis u bazu
+5. koristi `/soap/wifi-parameter/CPE_001` za direktnu provjeru SOAP platforme
+
+---
+
+### SOAP mock nije dostupan
+
+Provjeri:
+
+```bash
+docker compose ps
+```
+
+Ako container ne radi:
+
+```bash
+docker compose up -d
+```
+
+SOAP mock endpoint:
+
+```text
+http://localhost:8080/platform
+```
+
+---
+
+### H2 console se ne otvara
+
+Provjeri da je aplikacija pokrenuta na portu `8081` i otvori:
+
+```text
+http://localhost:8081/h2-console
+```
+
+Provjeri konfiguraciju:
+
+```properties
+spring.h2.console.enabled=true
+spring.h2.console.path=/h2-console
+```
+
+---
+
+### Cron izraz javlja grešku
+
+Spring cron format ima 6 polja:
+
+```text
+sekunda minuta sat dan-mjeseca mjesec dan-tjedna
+```
+
+Ispravno za svake 2 minute:
+
+```properties
+wifi.sync.cron=0 */2 * * * *
+```
+
+Ispravno za svaki dan u 02:00:
+
+```properties
+wifi.sync.cron=0 0 2 * * *
+```
+---
+
+### SOAP `CPE not found`
+
+Mock koristi CPE ID-jeve u obliku:
+
+```text
+CPE_001
+CPE_002
+...
+CPE_012
+```
+
+Primjer ispravnog poziva:
+
+```http
+GET http://localhost:8081/wifi-parameter/CPE_001
+```
+
+Ne koristiti:
+
+```http
+GET http://localhost:8081/wifi-parameter/1
+```
+
+---
+
+## Napomena o endpointima
+
+Službeni endpoint prema OpenAPI specifikaciji je:
+
+```text
+/wifi-parameter
+```
+
+U ovoj implementaciji taj endpoint koristi lokalnu bazu jer je implementiran dodatni zadatak DB cachea.
+
+Dodatni endpoint:
+
+```text
+/soap/wifi-parameter
+```
+
+služi za direktan REST-to-SOAP pristup bez DB sloja i koristan je za usporedbu, testiranje i debugiranje SOAP komunikacije.

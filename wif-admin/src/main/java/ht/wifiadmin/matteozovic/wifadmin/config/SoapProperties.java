@@ -13,8 +13,8 @@ public record SoapProperties (
         @NotBlank  String defaultUri,
         @Validated @NotNull Action action) {
     public record Action(
-            @NotBlank String getCPE,
-            @NotBlank String updateCPE
+            @NotBlank String getCpe,
+            @NotBlank String updateCpe
     ) {
     }
 }

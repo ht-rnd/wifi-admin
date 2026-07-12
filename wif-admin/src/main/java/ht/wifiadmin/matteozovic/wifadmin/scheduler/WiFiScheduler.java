@@ -32,7 +32,7 @@ public class WiFiScheduler {
             log.info("Synchronization skipped: Reason no CPE ID-s configured for synchronisation");
             return;
         }
-        int limit=Math.min(wiFiSyncProperties.maxCPE(),wiFiSyncProperties.cpeIds().size());
+        int limit=Math.min(wiFiSyncProperties.maxCpe(),wiFiSyncProperties.cpeIds().size());
         log.info(MessageFormat.format("Synchronization for {0} CPE records",limit));
 
         wiFiSyncProperties.cpeIds().stream().limit(limit).forEach(this::syncCPE);
