@@ -19,6 +19,7 @@ class PasswordEncryptor {
     private static final int TAG_LENGTH_BITS = 128;
 
     private final SecretKeySpec key;
+    private final SecureRandom secureRandom = new SecureRandom();
 
     PasswordEncryptor(@Value("${wifi.security.password-encryption-key}") String base64Key) {
         byte[] keyBytes = Base64.getDecoder().decode(base64Key);
@@ -32,7 +33,7 @@ class PasswordEncryptor {
         if (plaintext == null) return null;
         try {
             byte[] iv = new byte[IV_LENGTH];
-            new SecureRandom().nextBytes(iv);
+            secureRandom.nextBytes(iv);
             Cipher cipher = Cipher.getInstance(ALGORITHM);
             cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_LENGTH_BITS, iv));
             byte[] ciphertext = cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8));

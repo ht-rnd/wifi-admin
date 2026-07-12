@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import java.util.Objects;
 
 @Entity
 @Table(name = "wifi_configuration")
@@ -50,5 +51,17 @@ public class WifiConfigurationEntity {
 
     WifiConfiguration toDomain() {
         return new WifiConfiguration(cpeId, wifiBand, ssid, encryptionType, password);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof WifiConfigurationEntity e)) return false;
+        return cpeId != null && cpeId.equals(e.cpeId);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

@@ -9,3 +9,5 @@ wifi:
     url: ${PLATFORM_URL}
   security:
     password-encryption-key: ${WIFI_ADMIN_ENCRYPTION_KEY}
+  cors:
+    allowed-origin: ${WIFI_ADMIN_CORS_ORIGIN}

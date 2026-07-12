@@ -23,3 +23,5 @@ wifi:
     username: test
     password: test
     password-encryption-key: d2lmaS1hZG1pbi1sb2NhbC1zZWNyZXQta2V5LTEyMzQ=
+  cors:
+    allowed-origin: http://localhost:5173
