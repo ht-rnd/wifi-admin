@@ -61,6 +61,73 @@ SOAP endpoint i timeouti mogu se promijeniti varijablama `WIFI_PLATFORM_ENDPOINT
 `WIFI_PLATFORM_CONNECT_TIMEOUT` i `WIFI_PLATFORM_READ_TIMEOUT` (Spring `Duration` format, npr. `3s`).
 Testovi se pokreću naredbom `./mvnw test`.
 
+### Baza podataka i sinkronizacija
+
+REST `GET` čita WiFi konfiguraciju iz lokalne baze. Aplikacija koristi perzistentnu H2 bazu u
+`./data` direktoriju, a potvrđeni `PUT` odgovor sprema i na platformu i u bazu.
+
+Pri pokretanju se baza inicijalno sinkronizira s platformom. Noćna sinkronizacija je zadano
+postavljena na 02:00 u vremenskoj zoni `Europe/Zagreb`. Ponašanje se konfigurira varijablama:
+
+| Varijabla | Zadana vrijednost | Opis |
+|---|---|---|
+| `WIFI_SYNC_ENABLED` | `true` | Uključuje scheduler |
+| `WIFI_SYNC_ON_STARTUP` | `true` | Sinkronizira bazu pri pokretanju |
+| `WIFI_SYNC_CRON` | `0 0 2 * * *` | Spring cron izraz |
+| `WIFI_SYNC_ZONE` | `Europe/Zagreb` | Vremenska zona schedulera |
+| `WIFI_SYNC_MAX_CPES` | `12` | Najveći broj CPE-ova po ciklusu |
+| `WIFI_SYNC_CPE_IDS` | `CPE_001,...,CPE_012` | Lista CPE identifikatora |
+
+Lokacija i pristup bazi mogu se promijeniti varijablama `WIFI_DATABASE_URL`,
+`WIFI_DATABASE_USERNAME` i `WIFI_DATABASE_PASSWORD`.
+
+### Sigurnost, profili i logiranje
+
+Zadani `dev` profil dopušta lokalne pozive bez autentikacije i uključuje H2 konzolu.
+Produkcijski profil uključuje HTTP Basic autentikaciju i zahtijeva vjerodajnice:
+
+```bash
+SPRING_PROFILES_ACTIVE=prod \
+WIFI_SECURITY_USERNAME=admin \
+WIFI_SECURITY_PASSWORD='promijeni-ovu-lozinku' \
+WIFI_ALLOWED_ORIGINS=https://wifi-admin.example.hr \
+./mvnw spring-boot:run
+```
+
+Svaki HTTP zahtjev dobiva `X-Request-ID` zaglavlje. Log sadrži isti identifikator,
+HTTP metodu, putanju, status i trajanje zahtjeva. Dostupni su Actuator endpointi
+`health`, `info` i `metrics`; `health` ostaje javan u produkciji.
+
+### React front-end
+
+Front-end je u direktoriju `frontend` i tijekom razvoja preko Vite proxyja poziva backend na portu 8081:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+UI je dostupan na **http://localhost:5173**. Produkcijski bundle provjerava se naredbom
+`npm run build`. U `dev` profilu vjerodajnice ostavite prazne; za produkciju ih unesite
+u sklopivi odjeljak **Production credentials**.
+
+### Ručna end-to-end provjera
+
+Nakon što su mock i backend pokrenuti, inicijalni scheduler popuni bazu. Zatim provjerite:
+
+```bash
+curl -i http://localhost:8081/wifi-parameter/CPE_001
+
+curl -i -X PUT http://localhost:8081/wifi-parameter \
+  -H 'Content-Type: application/json' \
+  -d '{"cpeId":"CPE_001","wifiBand":"BAND_2_4_GHZ","ssid":"Test-WiFi","encryptionType":"WPA2_PSK","password":"test-password"}'
+
+curl -i http://localhost:8081/wifi-parameter/CPE_001
+```
+
+Zadnji GET mora vratiti `Test-WiFi` iz baze.
+
 ### SOAP UI / Apache CXF i XML prefiksi
 
 Mockoon čita polja iz **parsiranog XML-a** (isti model kao `xml-js`). Alati poput **SOAP UI** često generiraju **`soapenv:`** omot i **`v1:`** (ili drugi) prefiks za elemente u namespaceu platforme, dok curl primjeri u ovom README-u koriste **`soap:`** + **`tns:`**.
