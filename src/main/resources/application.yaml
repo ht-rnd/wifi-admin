@@ -3,3 +3,8 @@ spring:
     name: wifi-admin
 
 server.port: 8081
+
+wifi-platform:
+  endpoint: ${WIFI_PLATFORM_ENDPOINT:http://localhost:8080/platform}
+  connect-timeout: ${WIFI_PLATFORM_CONNECT_TIMEOUT:2s}
+  read-timeout: ${WIFI_PLATFORM_READ_TIMEOUT:5s}
