@@ -59,6 +59,13 @@ function App() {
     }
   }
 
+  function handleReset() {
+    setForm(null)
+    setError(null)
+    setSuccessMsg(null)
+    setCpeIdInput('')
+  }
+
   function handleChange(field, value) {
     setForm(prev => {
       const next = { ...prev, [field]: value }
@@ -72,76 +79,99 @@ function App() {
   const needsPassword = form && PASSWORD_REQUIRED.includes(form.encryptionType)
 
   return (
-    <div className="container">
-      <h1>WiFi Admin</h1>
+    <div className="page">
+      <header className="topbar">
+        <div className="topbar-logo">
+          <img src="/telekom-logo.svg" alt="T" className="logo-img" />
+        </div>
+        <nav className="topbar-nav">
+          <span className="nav-tab active">WI-FI ADMIN</span>
+        </nav>
+      </header>
 
-      <div className="search-row">
-        <input
-          type="text"
-          placeholder="CPE ID (npr. CPE_001)"
-          value={cpeIdInput}
-          onChange={e => setCpeIdInput(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && handleFetch()}
-        />
-        <button onClick={handleFetch} disabled={loading}>
-          {loading && !form ? 'Učitavanje…' : 'Dohvati'}
-        </button>
-      </div>
-
-      {error && <div className="msg error">{error}</div>}
-      {successMsg && <div className="msg success">{successMsg}</div>}
-
-      {form && (
-        <form onSubmit={handleSubmit} className="config-form">
-          <div className="field">
-            <label>CPE ID</label>
-            <input type="text" value={form.cpeId} disabled />
+      <main className="content">
+        <div className="card">
+          <div className="card-desc">
+            Dohvaćanje i postavljanje parametara WiFi mreže na HT routeru.
           </div>
 
-          <div className="field">
-            <label>WiFi pojas</label>
-            <select value={form.wifiBand} onChange={e => handleChange('wifiBand', e.target.value)}>
-              {WIFI_BANDS.map(b => <option key={b} value={b}>{b}</option>)}
-            </select>
-          </div>
-
-          <div className="field">
-            <label>SSID</label>
-            <input
-              type="text"
-              value={form.ssid}
-              onChange={e => handleChange('ssid', e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="field">
-            <label>Tip enkripcije</label>
-            <select
-              value={form.encryptionType || 'OPEN'}
-              onChange={e => handleChange('encryptionType', e.target.value)}
-            >
-              {ENCRYPTION_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
-
-          {needsPassword && (
-            <div className="field">
-              <label>Lozinka</label>
+          <div className="field-row">
+            <label>CPE identifikator</label>
+            <div className="input-with-btn">
               <input
-                type="password"
-                value={form.password || ''}
-                onChange={e => handleChange('password', e.target.value)}
-                required
+                type="text"
+                placeholder="npr. CPE_001"
+                value={cpeIdInput}
+                onChange={e => setCpeIdInput(e.target.value.toUpperCase())}
+                onKeyDown={e => e.key === 'Enter' && handleFetch()}
+                disabled={!!form}
               />
+              {!form && (
+                <button className="btn-primary" onClick={handleFetch} disabled={loading}>
+                  {loading ? 'Učitavanje…' : 'Dohvati'}
+                </button>
+              )}
             </div>
-          )}
+          </div>
+        </div>
 
-          <button type="submit" disabled={loading}>
-            {loading && form ? 'Spremanje…' : 'Spremi'}
-          </button>
-        </form>
-      )}
+        {error && <div className="msg error">{error}</div>}
+        {successMsg && <div className="msg success">{successMsg}</div>}
+
+        {form && (
+          <div className="card">
+            <form onSubmit={handleSubmit}>
+              <div className="field-row">
+                <label>WiFi pojas</label>
+                <select value={form.wifiBand} onChange={e => handleChange('wifiBand', e.target.value)}>
+                  {WIFI_BANDS.map(b => <option key={b} value={b}>{b}</option>)}
+                </select>
+              </div>
+
+              <div className="field-row">
+                <label>SSID</label>
+                <input
+                  type="text"
+                  value={form.ssid}
+                  onChange={e => handleChange('ssid', e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="field-row">
+                <label>Tip enkripcije</label>
+                <select
+                  value={form.encryptionType || 'OPEN'}
+                  onChange={e => handleChange('encryptionType', e.target.value)}
+                >
+                  {ENCRYPTION_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+
+              {needsPassword && (
+                <div className="field-row">
+                  <label>Lozinka</label>
+                  <input
+                    type="password"
+                    value={form.password || ''}
+                    onChange={e => handleChange('password', e.target.value)}
+                    required
+                  />
+                </div>
+              )}
+
+              <div className="btn-row">
+                <button type="submit" className="btn-primary" disabled={loading}>
+                  {loading ? 'Spremanje…' : 'Spremi'}
+                </button>
+                <button type="button" className="btn-secondary" onClick={handleReset}>
+                  Odustani
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </main>
     </div>
   )
 }

@@ -1,95 +1,206 @@
-.container {
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-  font-family: system-ui, sans-serif;
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
-h1 {
-  margin-bottom: 1.5rem;
-  font-size: 1.8rem;
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  background: #f0f0f0;
+  color: #333;
 }
 
-.search-row {
+/* ── Top bar ── */
+.topbar {
+  background: #fff;
+  border-bottom: 3px solid #e20074;
   display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  align-items: center;
+  padding: 0 24px;
+  height: 52px;
+  gap: 32px;
 }
 
-.search-row input {
+.topbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-img {
+  width: 36px;
+  height: 36px;
+}
+
+.logo-text {
+  font-size: 15px;
+  font-weight: bold;
+  color: #333;
+  letter-spacing: 0.2px;
+}
+
+.topbar-nav {
+  display: flex;
+  height: 100%;
+  align-items: flex-end;
+}
+
+.nav-tab {
+  display: inline-block;
+  padding: 10px 16px;
+  font-size: 13px;
+  color: #666;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -3px;
+}
+
+.nav-tab.active {
+  color: #e20074;
+  border-bottom-color: #e20074;
+  font-weight: bold;
+}
+
+/* ── Main content ── */
+.content {
+  max-width: 680px;
+  margin: 28px auto;
+  padding: 0 16px;
+}
+
+.breadcrumb {
+  font-size: 18px;
+  font-weight: bold;
+  color: #444;
+  margin-bottom: 16px;
+}
+
+/* ── Card ── */
+.card {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 2px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+
+.card-desc {
+  color: #666;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+/* ── Form fields ── */
+.field-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+  gap: 12px;
+}
+
+.field-row label {
+  width: 160px;
+  min-width: 160px;
+  font-weight: bold;
+  color: #444;
+  font-size: 13px;
+}
+
+.field-row input,
+.field-row select {
+  flex: 1;
+  padding: 6px 10px;
+  border: 1px solid #ccc;
+  border-radius: 2px;
+  font-size: 13px;
+  color: #333;
+  background: #fff;
+  height: 32px;
+}
+
+.field-row input:disabled {
+  background: #f5f5f5;
+  color: #888;
+}
+
+.field-row input:focus,
+.field-row select:focus {
+  outline: none;
+  border-color: #e20074;
+}
+
+.input-with-btn {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+}
+
+.input-with-btn input {
   flex: 1;
 }
 
-input, select {
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  font-size: 1rem;
-  box-sizing: border-box;
+/* ── Buttons ── */
+.btn-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #eee;
 }
 
-input:disabled {
-  background: #f5f5f5;
-  color: #666;
-}
-
-button {
-  padding: 0.5rem 1.25rem;
-  background: #2563eb;
-  color: white;
+.btn-primary {
+  background: #e20074;
+  color: #fff;
   border: none;
-  border-radius: 6px;
-  font-size: 1rem;
+  padding: 8px 22px;
+  font-size: 13px;
+  font-weight: bold;
+  border-radius: 2px;
   cursor: pointer;
-  white-space: nowrap;
+  height: 34px;
 }
 
-button:disabled {
+.btn-primary:hover:not(:disabled) {
+  background: #c4005f;
+}
+
+.btn-primary:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
 
-button:hover:not(:disabled) {
-  background: #1d4ed8;
+.btn-secondary {
+  background: #fff;
+  color: #333;
+  border: 1px solid #bbb;
+  padding: 8px 22px;
+  font-size: 13px;
+  border-radius: 2px;
+  cursor: pointer;
+  height: 34px;
 }
 
+.btn-secondary:hover {
+  background: #f5f5f5;
+}
+
+/* ── Messages ── */
 .msg {
-  padding: 0.6rem 1rem;
-  border-radius: 6px;
-  margin-bottom: 1rem;
-  font-size: 0.9rem;
+  padding: 10px 14px;
+  border-radius: 2px;
+  font-size: 13px;
+  margin-bottom: 16px;
 }
 
 .msg.error {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: #fdecea;
+  border: 1px solid #f5c6cb;
+  color: #c0392b;
 }
 
 .msg.success {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.config-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  text-align: left;
-}
-
-.field label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #374151;
-}
-
-.config-form button[type="submit"] {
-  margin-top: 0.5rem;
+  background: #eafaf1;
+  border: 1px solid #b2dfdb;
+  color: #1a7a4a;
 }
