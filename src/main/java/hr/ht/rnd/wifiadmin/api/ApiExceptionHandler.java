@@ -4,6 +4,7 @@ import hr.ht.rnd.wifiadmin.platform.PlatformCommunicationException;
 import hr.ht.rnd.wifiadmin.service.CpeNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.stream.Collectors;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -24,7 +25,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ErrorBody> invalidBody(MethodArgumentNotValidException exception) {
         var message = exception.getBindingResult().getAllErrors().stream()
-                .map(error -> error.getDefaultMessage()).distinct().collect(Collectors.joining(", "));
+                .map(DefaultMessageSourceResolvable::getDefaultMessage).distinct().collect(Collectors.joining(", "));
         return error(HttpStatus.BAD_REQUEST, message, "INVALID_REQUEST");
     }
 
