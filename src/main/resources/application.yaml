@@ -16,3 +16,11 @@ wifi-platform:
   endpoint: ${WIFI_PLATFORM_ENDPOINT:http://localhost:8080/platform}
   connect-timeout: ${WIFI_PLATFORM_CONNECT_TIMEOUT:2s}
   read-timeout: ${WIFI_PLATFORM_READ_TIMEOUT:5s}
+
+wifi-sync:
+  enabled: ${WIFI_SYNC_ENABLED:true}
+  sync-on-startup: ${WIFI_SYNC_ON_STARTUP:true}
+  cron: ${WIFI_SYNC_CRON:0 0 2 * * *}
+  zone: ${WIFI_SYNC_ZONE:Europe/Zagreb}
+  max-cpes: ${WIFI_SYNC_MAX_CPES:12}
+  cpe-ids: ${WIFI_SYNC_CPE_IDS:CPE_001,CPE_002,CPE_003,CPE_004,CPE_005,CPE_006,CPE_007,CPE_008,CPE_009,CPE_010,CPE_011,CPE_012}

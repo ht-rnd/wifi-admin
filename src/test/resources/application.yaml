@@ -4,3 +4,11 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+
+wifi-sync:
+  enabled: false
+  sync-on-startup: false
+  cron: 0 0 2 * * *
+  zone: UTC
+  max-cpes: 1
+  cpe-ids: [CPE_001]
