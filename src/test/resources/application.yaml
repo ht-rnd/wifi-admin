@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:wifi-admin-test;DB_CLOSE_DELAY=-1
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+
+wifi-sync:
+  enabled: false
+  sync-on-startup: false
+  cron: 0 0 2 * * *
+  zone: UTC
+  max-cpes: 1
+  cpe-ids: [CPE_001]
+
+wifi-security:
+  enabled: false
+  username: test
+  password: test-password
+  allowed-origins: [http://localhost:5173]

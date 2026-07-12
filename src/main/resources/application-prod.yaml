@@ -1,0 +1,15 @@
+wifi-security:
+  enabled: true
+  username: ${WIFI_SECURITY_USERNAME}
+  password: ${WIFI_SECURITY_PASSWORD}
+  allowed-origins: ${WIFI_ALLOWED_ORIGINS}
+
+spring:
+  h2:
+    console:
+      enabled: false
+
+logging:
+  level:
+    root: INFO
+    hr.ht.rnd.wifiadmin: INFO

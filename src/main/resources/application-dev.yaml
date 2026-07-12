@@ -1,0 +1,11 @@
+wifi-security:
+  enabled: false
+
+spring:
+  h2:
+    console:
+      enabled: true
+
+logging:
+  level:
+    hr.ht.rnd.wifiadmin: DEBUG
