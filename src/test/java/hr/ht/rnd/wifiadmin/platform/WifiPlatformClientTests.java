@@ -31,7 +31,7 @@ class WifiPlatformClientTests {
     }
 
     @Test
-    void getUsesWsdlActionAndMapsSoapResponse() throws Exception {
+    void getUsesWsdlActionAndMapsSoapResponse() {
         var namespaces = Map.of("p", "http://wifi-admin.local/platform/v1");
         server.expect((uri, message) -> assertThat(((SoapMessage) message).getSoapAction())
                         .isEqualTo("\"http://wifi-admin.local/platform/v1#getCpeID\""))
