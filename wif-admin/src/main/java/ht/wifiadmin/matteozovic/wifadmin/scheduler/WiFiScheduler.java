@@ -1,4 +1,4 @@
-package ht.wifiadmin.matteozovic.wifadmin.sceduler;
+package ht.wifiadmin.matteozovic.wifadmin.scheduler;
 
 import ht.wifiadmin.matteozovic.wifadmin.config.WiFiSyncProperties;
 import ht.wifiadmin.matteozovic.wifadmin.service.WiFiConfigurationService;
@@ -32,10 +32,10 @@ public class WiFiScheduler {
             log.info("Synchronization skipped: Reason no CPE ID-s configured for synchronisation");
             return;
         }
-        Integer limit=Math.min(wiFiSyncProperties.maxCPE(),wiFiSyncProperties.cpeIds().size());
+        int limit=Math.min(wiFiSyncProperties.maxCPE(),wiFiSyncProperties.cpeIds().size());
         log.info(MessageFormat.format("Synchronization for {0} CPE records",limit));
 
-        wiFiSyncProperties.cpeIds().stream().limit(limit).forEach(s -> syncCPE(s));
+        wiFiSyncProperties.cpeIds().stream().limit(limit).forEach(this::syncCPE);
     }
     private void syncCPE(String cpeId){
         try {

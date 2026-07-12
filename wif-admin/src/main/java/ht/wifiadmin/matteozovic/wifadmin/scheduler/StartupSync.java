@@ -1,4 +1,4 @@
-package ht.wifiadmin.matteozovic.wifadmin.sceduler;
+package ht.wifiadmin.matteozovic.wifadmin.scheduler;
 
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;

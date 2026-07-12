@@ -32,18 +32,18 @@ public class WiFiConfigurationService {
     }
     public WiFiConfigurationResponse getConfigurationFromPlatform(String cpeId){
         WiFiConfigurationResponse response=soapClient.getWiFiConfiguration(cpeId);
-        saveConfigurationInDB(response);
+        saveOrUpdateConfigurationInDB(response);
         return response;
     }
 
     public WiFiConfigurationResponse updatePlatformAndDB(WiFiConfigurationRequest request){
         WiFiConfigurationResponse response=soapClient.putWiFiConfiguration(request);
-        saveConfigurationInDB(response);
+        saveOrUpdateConfigurationInDB(response);
         return response;
 
     }
 
-    public void saveConfigurationInDB(WiFiConfigurationResponse wiFiConfigurationResponse){
+    public void saveOrUpdateConfigurationInDB(WiFiConfigurationResponse wiFiConfigurationResponse){
         wiFiConfigurationRepository.findById(wiFiConfigurationResponse.cpeId()).
                 ifPresentOrElse(wiFiConfigurationEntity ->{
                         wiFiConfigurationEntity.updateEntity(wiFiConfigurationResponse.wifiBand()

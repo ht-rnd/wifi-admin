@@ -1,13 +1,15 @@
 package ht.wifiadmin.matteozovic.wifadmin.controller;
 
-import ht.wifiadmin.matteozovic.wifadmin.wrapper.client.SOAPClient;
 import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationRequest;
 import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationResponse;
 import ht.wifiadmin.matteozovic.wifadmin.dto.constant.Encryption;
 import ht.wifiadmin.matteozovic.wifadmin.dto.constant.WiFiBand;
 import ht.wifiadmin.matteozovic.wifadmin.exceptions.RestExceptionHandler;
+import ht.wifiadmin.matteozovic.wifadmin.service.WiFiConfigurationService;
+
 import ht.wifiadmin.matteozovic.wifadmin.wrapper.soap.WiFiSoapMapper;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -19,14 +21,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(WiFiAdminRestController.class)
 @Import({RestExceptionHandler.class, WiFiSoapMapper.class})
@@ -36,11 +33,11 @@ class WiFiAdminRestControllerTest {
     private MockMvc mockMvc;
 
     @MockitoBean
-    private SOAPClient soapClient;
+    private WiFiConfigurationService service;
 
     @Test
     void getWiFiParameters_whenCpeExists_returnsOpenApiWifiConfigurationJson() throws Exception {
-        when(soapClient.getWiFiConfiguration("CPE_001"))
+        Mockito.when(service.getConfigurationFromDB("CPE_001"))
                 .thenReturn(new WiFiConfigurationResponse(
                         "CPE_001",
                         WiFiBand.BAND_2_4_GHZ,
@@ -61,7 +58,7 @@ class WiFiAdminRestControllerTest {
 
     @Test
     void getWiFiParameters_whenCpeDoesNotExist_returnsStandard404Error() throws Exception {
-        when(soapClient.getWiFiConfiguration("UNKNOWN"))
+        Mockito.when(service.getConfigurationFromDB("UNKNOWN"))
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "CPE UNKNOWN not found"));
 
         mockMvc.perform(get("/wifi-parameter/{cpeId}", "UNKNOWN"))
@@ -73,7 +70,7 @@ class WiFiAdminRestControllerTest {
 
     @Test
     void putWiFiParameters_whenRequestIsValid_returnsOpenApiWifiConfigurationJson() throws Exception {
-        when(soapClient.putWiFiConfiguration(any(WiFiConfigurationRequest.class)))
+        Mockito.when(service.updatePlatformAndDB(Mockito.any(WiFiConfigurationRequest.class)))
                 .thenReturn(new WiFiConfigurationResponse(
                         "CPE_001",
                         WiFiBand.BAND_5_GHZ,
@@ -101,7 +98,7 @@ class WiFiAdminRestControllerTest {
                 .andExpect(jsonPath("$.encryptionType").value("WPA2_PSK"))
                 .andExpect(jsonPath("$.password").value("seed-wifi-01"));
 
-        verify(soapClient).putWiFiConfiguration(argThat(request ->
+        Mockito.verify(service).updatePlatformAndDB(argThat(request ->
                 request != null
                         && "CPE_001".equals(request.cpeId())
                         && request.wifiBand() == WiFiBand.BAND_5_GHZ
@@ -128,7 +125,7 @@ class WiFiAdminRestControllerTest {
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.message").value("wifiBand: wifiBand is required"));
 
-        verify(soapClient, never()).putWiFiConfiguration(any());
+        Mockito.verify(service, Mockito.never()).updatePlatformAndDB(any());
     }
 
     @Test
@@ -147,7 +144,7 @@ class WiFiAdminRestControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 
-        verify(soapClient, never()).putWiFiConfiguration(any());
+        Mockito.verify(service,Mockito.never()).updatePlatformAndDB(any());
     }
 
     @Test
@@ -166,7 +163,7 @@ class WiFiAdminRestControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
 
-        verify(soapClient, never()).putWiFiConfiguration(any());
+        Mockito.verify(service, Mockito.never()).updatePlatformAndDB(any());
     }
 
     @Test
@@ -184,12 +181,12 @@ class WiFiAdminRestControllerTest {
                 .andExpect(jsonPath("$.code").value("INVALID_JSON"))
                 .andExpect(jsonPath("$.message").value("Malformed JSON request body."));
 
-        verify(soapClient, never()).putWiFiConfiguration(any());
+        Mockito.verify(service, Mockito.never()).updatePlatformAndDB(any());
     }
 
     @Test
     void putWiFiParameters_whenSoapPlatformFails_returnsStandard502Error() throws Exception {
-        when(soapClient.putWiFiConfiguration(any(WiFiConfigurationRequest.class)))
+        Mockito.when(service.updatePlatformAndDB(any(WiFiConfigurationRequest.class)))
                 .thenThrow(new ResponseStatusException(HttpStatus.BAD_GATEWAY, "SOAP platform communication error"));
 
         mockMvc.perform(put("/wifi-parameter")

@@ -73,7 +73,7 @@ public class WiFiConfigurationServiceTest {
         Mockito.when(repository.save(Mockito.any(WiFiConfigurationEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.saveConfigurationInDB(response);
+        service.saveOrUpdateConfigurationInDB(response);
 
         Mockito.verify(repository).findById("CPE_001");
 
@@ -111,7 +111,7 @@ public class WiFiConfigurationServiceTest {
         Mockito.when(repository.save(Mockito.any(WiFiConfigurationEntity.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.saveConfigurationInDB(response);
+        service.saveOrUpdateConfigurationInDB(response);
 
         Mockito.verify(repository).findById("CPE_001");
 

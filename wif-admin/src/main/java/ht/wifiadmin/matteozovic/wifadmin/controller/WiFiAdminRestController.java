@@ -16,39 +16,6 @@ import java.text.MessageFormat;
 public class WiFiAdminRestController {
     private static final Logger log = LoggerFactory.getLogger(WiFiAdminRestController.class);
 
-    /*Za osnoni dio zadatka*/
-    /*
-    private final SOAPClient soapClient;
-
-    public WiFiAdminRestController(SOAPClient soapClient) {
-        this.soapClient = soapClient;
-    }
-
-
-
-    @GetMapping("/{cpeId}")
-    public ResponseEntity<WiFiConfigurationResponse> getWiFiParameters(@PathVariable String cpeId){
-        log.info(cpeId);
-        WiFiConfigurationResponse response= soapClient.getWiFiConfiguration(cpeId);
-        return ResponseEntity.ok().body(response);
-    }
-    @PutMapping
-    public ResponseEntity<WiFiConfigurationResponse> putWiFiParameters(@Valid @RequestBody WiFiConfigurationRequest wiFiConfigurationRequest){
-        log.info(MessageFormat.format("PUT /wifi-parameter parameters: cpeId={0}, " +
-                        "wifiBand={1}, " +
-                        "ssid={2}, " +
-                        "encryptionType={3}, " +
-                        "password=*********",
-                wiFiConfigurationRequest.cpeId(),
-                wiFiConfigurationRequest.wifiBand(),
-                wiFiConfigurationRequest.ssid(),
-                wiFiConfigurationRequest.encryptionType()
-
-        ));
-        WiFiConfigurationResponse response=soapClient.putWiFiConfiguration(wiFiConfigurationRequest);
-        return ResponseEntity.ok().body(response);
-    }
-     */
     private final WiFiConfigurationService service;
 
     public WiFiAdminRestController(WiFiConfigurationService service) {
