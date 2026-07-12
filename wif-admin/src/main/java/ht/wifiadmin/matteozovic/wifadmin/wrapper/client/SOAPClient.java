@@ -1,0 +1,139 @@
+package ht.wifiadmin.matteozovic.wifadmin.wrapper.client;
+
+import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationRequest;
+import ht.wifiadmin.matteozovic.wifadmin.dto.WiFiConfigurationResponse;
+import ht.wifiadmin.matteozovic.wifadmin.dto.constant.Encryption;
+import ht.wifiadmin.matteozovic.wifadmin.dto.constant.WiFiBand;
+import ht.wifiadmin.matteozovic.wifadmin.wrapper.soap.WiFiSoapMapper;
+import jakarta.xml.soap.SOAPEnvelope;
+import jakarta.xml.soap.SOAPException;
+import jakarta.xml.soap.SOAPMessage;
+import local.wifi_admin.platform.v1.*;
+import org.springframework.http.HttpStatus;
+
+import org.springframework.oxm.UnmarshallingFailureException;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.ws.client.WebServiceIOException;
+import org.springframework.ws.client.core.WebServiceMessageCallback;
+import org.springframework.ws.client.core.support.WebServiceGatewaySupport;
+import org.springframework.ws.soap.SoapMessage;
+import org.springframework.ws.soap.client.SoapFaultClientException;
+import org.springframework.ws.soap.saaj.SaajSoapMessage;
+
+import java.text.MessageFormat;
+
+public class SOAPClient extends WebServiceGatewaySupport {
+
+
+    private static final String NAMESPACE = "http://wifi-admin.local/platform/v1";
+    private final String getCPESoapAction;
+    private final String updateCPESoapAction;
+    private final WiFiSoapMapper wifiSoapMapper;
+
+    public SOAPClient(String getCPESoapAction, String updateCPESoapAction, WiFiSoapMapper wifiSoapMapper) {
+
+        this.wifiSoapMapper = wifiSoapMapper;
+        this.getCPESoapAction = getCPESoapAction;
+        this.updateCPESoapAction = updateCPESoapAction;
+    }
+
+    public WiFiConfigurationResponse getWiFiConfiguration(String cpeId) {
+        try {
+            GetCpeIdRequest request = new GetCpeIdRequest();
+            request.setCpeId(cpeId);
+            logger.info("Using SOAP action:" + getCPESoapAction);
+            logger.info("Using URI:" + getDefaultUri());
+            GetCpeIdResponse soapResponse = (GetCpeIdResponse) getWebServiceTemplate().marshalSendAndReceive(request, soapEnvelopeCallback(getCPESoapAction));
+            return mapResponse(soapResponse.getConfiguration());
+
+        } catch (SoapFaultClientException | WebServiceIOException exception) {
+
+            throw mapSoapFault(exception, cpeId);
+        } catch (UnmarshallingFailureException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Invalid SOAP response from platform",
+                    exception);
+        }
+    }
+
+    public WiFiConfigurationResponse putWiFiConfiguration(WiFiConfigurationRequest wiFiConfigurationRequest) {
+        UpdateCpeIdRequest request = wifiSoapMapper.toSoapUpdateRequest(wiFiConfigurationRequest);
+        try {
+            logger.info("Using SOAP action:" + updateCPESoapAction);
+            logger.info("Using URI:" + getDefaultUri());
+            UpdateCpeIdResponse soapResponse = (UpdateCpeIdResponse) getWebServiceTemplate().marshalSendAndReceive(request, soapEnvelopeCallback(updateCPESoapAction));
+
+
+            return mapResponse(soapResponse.getConfiguration());
+        } catch (SoapFaultClientException | WebServiceIOException exception) {
+            throw mapSoapFault(exception, wiFiConfigurationRequest.cpeId());
+        } catch (UnmarshallingFailureException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Invalid SOAP response from platform",
+                    exception);
+        }
+    }
+
+
+    private ResponseStatusException mapSoapFault(Exception exception, String cpeId) {
+        if (exception instanceof SoapFaultClientException soapFaultClientException) {
+            String faultCode = soapFaultClientException.getFaultCode() != null ? soapFaultClientException.getFaultCode().getLocalPart() : "";
+            String faultString = soapFaultClientException.getFaultStringOrReason();
+            if (faultCode.contains("NotFound") || (faultString != null && faultString.contains("CPE not found"))) {
+                return new ResponseStatusException(HttpStatus.NOT_FOUND, MessageFormat.format("CPE {0} not found", cpeId));
+            }
+
+        } else if (exception instanceof WebServiceIOException webServiceIOException) {
+            return new ResponseStatusException(HttpStatus.BAD_GATEWAY, MessageFormat.format("Connection error cause: {0}", webServiceIOException.getLocalizedMessage()));
+        }
+        return new ResponseStatusException(
+                HttpStatus.BAD_GATEWAY,
+                "SOAP platform returned fault ");
+
+
+    }
+
+    private WebServiceMessageCallback soapEnvelopeCallback(String soapAction) {
+        return message -> {
+            SoapMessage soapMessage = (SoapMessage) message;
+            soapMessage.setSoapAction(soapAction);
+
+            SaajSoapMessage saajSoapMessage = (SaajSoapMessage) message;
+            SOAPMessage saajMessage = saajSoapMessage.getSaajMessage();
+
+
+            try {
+                SOAPEnvelope envelope = saajMessage.getSOAPPart().getEnvelope();
+                envelope.removeNamespaceDeclaration(envelope.getPrefix());
+
+                // postavi novi prefix
+                envelope.setPrefix("soap");
+                envelope.addNamespaceDeclaration(
+                        "soap",
+                        "http://schemas.xmlsoap.org/soap/envelope/"
+                );
+
+                envelope.getHeader().setPrefix("soap");
+                envelope.getBody().setPrefix("soap");
+                envelope.addNamespaceDeclaration("tns", NAMESPACE);
+
+                saajMessage.saveChanges();
+            } catch (SOAPException e) {
+                throw new RuntimeException("Failed to prepare SOAP envelope", e);
+            }
+
+        };
+    }
+
+    private WiFiConfigurationResponse mapResponse(WifiConfigurationType configurationResponse) {
+        return new WiFiConfigurationResponse(configurationResponse.getCpeId(),
+                WiFiBand.valueOf(configurationResponse.getWifiBand().value()),
+                configurationResponse.getSsid(),
+                configurationResponse.getEncryptionType() == null ? Encryption.OPEN : Encryption.valueOf(configurationResponse.getEncryptionType().value()),
+                configurationResponse.getPassword());
+    }
+
+
+}
