@@ -1,5 +1,7 @@
 package hr.ht.rnd.wifiadmin.platform;
 
+import java.util.Map;
+import org.glassfish.jaxb.runtime.marshaller.NamespacePrefixMapper;
 import hr.ht.rnd.wifiadmin.platform.soap.generated.GetCpeIdRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,6 +15,13 @@ public class SoapClientConfiguration {
     Jaxb2Marshaller platformMarshaller() {
         var marshaller = new Jaxb2Marshaller();
         marshaller.setPackagesToScan(GetCpeIdRequest.class.getPackageName());
+        marshaller.setMarshallerProperties(Map.of(
+                "org.glassfish.jaxb.namespacePrefixMapper", new NamespacePrefixMapper() {
+                    @Override
+                    public String getPreferredPrefix(String namespaceUri, String suggestion, boolean requirePrefix) {
+                        return "http://wifi-admin.local/platform/v1".equals(namespaceUri) ? "tns" : suggestion;
+                    }
+                }));
         return marshaller;
     }
 
@@ -20,6 +29,9 @@ public class SoapClientConfiguration {
     WebServiceTemplate platformWebServiceTemplate(Jaxb2Marshaller platformMarshaller,
                                                    PlatformProperties properties) {
         var template = new WebServiceTemplate(platformMarshaller);
+        var messageFactory = new WhitespaceTolerantSaajSoapMessageFactory();
+        messageFactory.afterPropertiesSet();
+        template.setMessageFactory(messageFactory);
         template.setDefaultUri(properties.endpoint());
         var sender = new HttpUrlConnectionMessageSender();
         sender.setConnectionTimeout(properties.connectTimeout());

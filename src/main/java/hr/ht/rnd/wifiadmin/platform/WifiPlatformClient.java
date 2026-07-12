@@ -9,9 +9,12 @@ import hr.ht.rnd.wifiadmin.platform.soap.generated.UpdateCpeIdRequest;
 import hr.ht.rnd.wifiadmin.platform.soap.generated.UpdateCpeIdResponse;
 import hr.ht.rnd.wifiadmin.platform.soap.generated.WifiBandType;
 import hr.ht.rnd.wifiadmin.platform.soap.generated.WifiConfigurationType;
+import java.io.IOException;
+import jakarta.xml.soap.SOAPException;
 import org.springframework.stereotype.Component;
 import org.springframework.ws.client.core.WebServiceTemplate;
-import org.springframework.ws.soap.client.core.SoapActionCallback;
+import org.springframework.ws.soap.SoapMessage;
+import org.springframework.ws.soap.saaj.SaajSoapMessage;
 
 @Component
 public class WifiPlatformClient {
@@ -26,7 +29,7 @@ public class WifiPlatformClient {
         var request = new GetCpeIdRequest();
         request.setCpeId(cpeId);
         var response = (GetCpeIdResponse) template.marshalSendAndReceive(
-                request, new SoapActionCallback(ACTION + "getCpeID"));
+                request, soapCallback("getCpeID"));
         if (response == null || response.getConfiguration() == null) {
             throw new PlatformCommunicationException("Platform returned an empty response");
         }
@@ -37,7 +40,7 @@ public class WifiPlatformClient {
         var request = new UpdateCpeIdRequest();
         request.setConfiguration(toSoap(configuration));
         var response = (UpdateCpeIdResponse) template.marshalSendAndReceive(
-                request, new SoapActionCallback(ACTION + "updateCpeId"));
+                request, soapCallback("updateCpeId"));
         if (response == null || response.getConfiguration() == null) {
             throw new PlatformCommunicationException("Platform returned an empty response");
         }
@@ -52,6 +55,20 @@ public class WifiPlatformClient {
         target.setEncryptionType(EncryptionType.fromValue(source.effectiveEncryptionType().name()));
         target.setPassword(source.password());
         return target;
+    }
+
+    private org.springframework.ws.client.core.WebServiceMessageCallback soapCallback(String operation) {
+        return message -> {
+            ((SoapMessage) message).setSoapAction(ACTION + operation);
+            try {
+                var envelope = ((SaajSoapMessage) message).getSaajMessage().getSOAPPart().getEnvelope();
+                envelope.setPrefix("soap");
+                envelope.getHeader().setPrefix("soap");
+                envelope.getBody().setPrefix("soap");
+            } catch (SOAPException exception) {
+                throw new IOException("Could not configure SOAP envelope", exception);
+            }
+        };
     }
 
     private WifiConfiguration fromSoap(WifiConfigurationType source) {

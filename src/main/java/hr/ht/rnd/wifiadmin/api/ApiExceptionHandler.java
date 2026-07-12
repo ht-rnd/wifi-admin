@@ -10,6 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.ws.client.WebServiceIOException;
+import org.springframework.ws.soap.SoapMessageCreationException;
 import org.springframework.ws.soap.client.SoapFaultClientException;
 
 @RestControllerAdvice
@@ -36,7 +37,7 @@ public class ApiExceptionHandler {
         return error(HttpStatus.BAD_GATEWAY, "SOAP platform rejected the request", "PLATFORM_ERROR");
     }
 
-    @ExceptionHandler({WebServiceIOException.class, PlatformCommunicationException.class})
+    @ExceptionHandler({WebServiceIOException.class, SoapMessageCreationException.class, PlatformCommunicationException.class})
     ResponseEntity<ErrorBody> platformUnavailable(Exception exception) {
         return error(HttpStatus.BAD_GATEWAY, "Unable to communicate with SOAP platform", "PLATFORM_UNAVAILABLE");
     }
