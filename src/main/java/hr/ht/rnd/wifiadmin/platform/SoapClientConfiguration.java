@@ -33,6 +33,8 @@ public class SoapClientConfiguration {
         messageFactory.afterPropertiesSet();
         template.setMessageFactory(messageFactory);
         template.setDefaultUri(properties.endpoint());
+        // The supplied platform mock returns SOAP faults with HTTP 200.
+        template.setCheckConnectionForFault(false);
         var sender = new HttpUrlConnectionMessageSender();
         sender.setConnectionTimeout(properties.connectTimeout());
         sender.setReadTimeout(properties.readTimeout());
