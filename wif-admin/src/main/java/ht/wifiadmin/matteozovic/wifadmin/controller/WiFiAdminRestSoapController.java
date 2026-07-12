@@ -31,7 +31,7 @@ public class WiFiAdminRestSoapController {
     public ResponseEntity<WiFiConfigurationResponse> getWiFiParameters(@PathVariable String cpeId){
         log.info(cpeId);
         WiFiConfigurationResponse response= soapClient.getWiFiConfiguration(cpeId);
-        return ResponseEntity.ok().body(response);
+        return ResponseEntity.ok(response);
     }
     @PutMapping
     public ResponseEntity<WiFiConfigurationResponse> putWiFiParameters(@Valid @RequestBody WiFiConfigurationRequest wiFiConfigurationRequest){
@@ -47,7 +47,7 @@ public class WiFiAdminRestSoapController {
 
         ));
         WiFiConfigurationResponse response=soapClient.putWiFiConfiguration(wiFiConfigurationRequest);
-        return ResponseEntity.ok().body(response);
+        return ResponseEntity.ok(response);
     }
 
 

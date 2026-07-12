@@ -26,7 +26,7 @@ public class WiFiAdminRestController {
     public ResponseEntity<WiFiConfigurationResponse> getWiFiParameters(@PathVariable String cpeId){
         log.info(cpeId);
         WiFiConfigurationResponse response= service.getConfigurationFromDB(cpeId);
-        return ResponseEntity.ok().body(response);
+        return ResponseEntity.ok(response);
     }
     @PutMapping
     public ResponseEntity<WiFiConfigurationResponse> putWiFiParameters(@Valid @RequestBody WiFiConfigurationRequest wiFiConfigurationRequest){
@@ -42,7 +42,7 @@ public class WiFiAdminRestController {
 
         ));
         WiFiConfigurationResponse response=service.updatePlatformAndDB(wiFiConfigurationRequest);
-        return ResponseEntity.ok().body(response);
+        return ResponseEntity.ok(response);
     }
 
 }
