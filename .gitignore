@@ -1,12 +1,13 @@
 node_modules/
 .DS_Store
-package-lock.json
+/package-lock.json
 .env
 *.log
 scripts/
 
 target/
 /data/
+/frontend/dist/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
