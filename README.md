@@ -48,6 +48,19 @@ Zaustavljanje:
 docker compose down
 ```
 
+## Pokretanje backenda
+
+Za razvoj su potrebni Java 21 i Docker. Nakon pokretanja mock platforme aplikacija se pokreće na portu 8081:
+
+```bash
+docker compose up -d
+./mvnw spring-boot:run
+```
+
+SOAP endpoint i timeouti mogu se promijeniti varijablama `WIFI_PLATFORM_ENDPOINT`,
+`WIFI_PLATFORM_CONNECT_TIMEOUT` i `WIFI_PLATFORM_READ_TIMEOUT` (Spring `Duration` format, npr. `3s`).
+Testovi se pokreću naredbom `./mvnw test`.
+
 ### SOAP UI / Apache CXF i XML prefiksi
 
 Mockoon čita polja iz **parsiranog XML-a** (isti model kao `xml-js`). Alati poput **SOAP UI** često generiraju **`soapenv:`** omot i **`v1:`** (ili drugi) prefiks za elemente u namespaceu platforme, dok curl primjeri u ovom README-u koriste **`soap:`** + **`tns:`**.
