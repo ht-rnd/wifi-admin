@@ -1,6 +1,7 @@
 package hr.ht.rnd.wifiadmin.api;
 
 import hr.ht.rnd.wifiadmin.platform.PlatformCommunicationException;
+import hr.ht.rnd.wifiadmin.service.CpeNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
@@ -15,6 +16,11 @@ import org.springframework.ws.soap.client.SoapFaultClientException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler(CpeNotFoundException.class)
+    ResponseEntity<ErrorBody> cpeNotFound(CpeNotFoundException exception) {
+        return error(HttpStatus.NOT_FOUND, exception.getMessage(), "CPE_NOT_FOUND");
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ErrorBody> invalidBody(MethodArgumentNotValidException exception) {
         var message = exception.getBindingResult().getAllErrors().stream()

@@ -1,6 +1,14 @@
 spring:
   application:
     name: wifi-admin
+  datasource:
+    url: ${WIFI_DATABASE_URL:jdbc:h2:file:./data/wifi-admin;AUTO_SERVER=TRUE}
+    username: ${WIFI_DATABASE_USERNAME:sa}
+    password: ${WIFI_DATABASE_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
 
 server.port: 8081
 
