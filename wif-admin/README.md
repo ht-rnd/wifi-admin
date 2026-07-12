@@ -56,7 +56,7 @@ Implementirano je:
 - startup sinkronizacija
 - konfiguracijski profili
 - maskiranje passworda u logovima
-- controller, service i mapper testovi
+- controller, service, mapper, scheduler i startup sync testovi
 
 ---
 
@@ -113,6 +113,7 @@ PUT /wifi-parameter
 ```
 
 Ovi endpointi koriste lokalnu bazu kao izvor podataka za dohvat, a SOAP platformu za dohvat/sinkronizaciju i update.
+Napomena: `GET /wifi-parameter/{cpeId}` čita iz lokalne baze, pa zapis mora postojati u bazi nakon startup synca, scheduled synca ili prethodnog `PUT` poziva.
 
 ### Direct SOAP endpointi
 
@@ -258,6 +259,7 @@ spring.h2.console.enabled=true
 spring.h2.console.path=/h2-console
 ```
 H2 console je uključena u `dev` profilu, a isključena u `prd` profilu.
+Postavke se nalaze u `application-dev.properties` i `application-prd.properties`.
 
 H2 console dostupna je na:
 
@@ -724,6 +726,7 @@ Dodatni endpoint:
 služi za direktan REST-to-SOAP pristup bez DB sloja i koristan je za usporedbu, testiranje i debugiranje SOAP komunikacije.
 
 ---
+
 ## Status dodatnih zadataka
 
 | Dodatni zadatak | Status |
