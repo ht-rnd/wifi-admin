@@ -1,0 +1,12 @@
+wifi-security:
+  enabled: true
+
+spring:
+  h2:
+    console:
+      enabled: false
+
+logging:
+  level:
+    root: INFO
+    hr.ht.rnd.wifiadmin: INFO

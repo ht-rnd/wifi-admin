@@ -1,6 +1,8 @@
 spring:
   application:
     name: wifi-admin
+  profiles:
+    default: dev
   datasource:
     url: ${WIFI_DATABASE_URL:jdbc:h2:file:./data/wifi-admin;AUTO_SERVER=TRUE}
     username: ${WIFI_DATABASE_USERNAME:sa}
@@ -24,3 +26,19 @@ wifi-sync:
   zone: ${WIFI_SYNC_ZONE:Europe/Zagreb}
   max-cpes: ${WIFI_SYNC_MAX_CPES:12}
   cpe-ids: ${WIFI_SYNC_CPE_IDS:CPE_001,CPE_002,CPE_003,CPE_004,CPE_005,CPE_006,CPE_007,CPE_008,CPE_009,CPE_010,CPE_011,CPE_012}
+
+wifi-security:
+  enabled: ${WIFI_SECURITY_ENABLED:true}
+  username: ${WIFI_SECURITY_USERNAME:wifi-admin}
+  password: ${WIFI_SECURITY_PASSWORD:change-me}
+  allowed-origins: ${WIFI_ALLOWED_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%thread] [%X{requestId:-system}] %logger{36} - %msg%n"
