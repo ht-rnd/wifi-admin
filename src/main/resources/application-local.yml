@@ -18,3 +18,4 @@ wifi:
 logging:
   level:
     hr.vviskov: DEBUG
+    org.springframework.web.filter.CommonsRequestLoggingFilter: DEBUG

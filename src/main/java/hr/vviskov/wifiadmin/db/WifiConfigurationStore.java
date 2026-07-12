@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @RequiredArgsConstructor
@@ -13,6 +14,7 @@ public class WifiConfigurationStore {
     private final WifiConfigurationRepository repository;
     private final PasswordEncryptor encryptor;
 
+    @Transactional(readOnly = true)
     public Optional<WifiConfiguration> findById(String cpeId) {
         return repository.findById(cpeId).map(this::toDecryptedDomain);
     }
@@ -21,6 +23,7 @@ public class WifiConfigurationStore {
         repository.save(WifiConfigurationEntity.from(withEncryptedPassword(configuration)));
     }
 
+    @Transactional(readOnly = true)
     public List<String> findCpeIds(int limit) {
         return repository.findCpeIds(limit);
     }

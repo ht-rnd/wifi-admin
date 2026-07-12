@@ -3,6 +3,7 @@ package hr.vviskov.wifiadmin.platform;
 import hr.vviskov.wifiadmin.domain.EncryptionType;
 import hr.vviskov.wifiadmin.domain.WifiBand;
 import hr.vviskov.wifiadmin.domain.WifiConfiguration;
+import hr.vviskov.wifiadmin.domain.exception.PlatformException;
 import hr.vviskov.wifiadmin.platform.generated.WifiBandType;
 import hr.vviskov.wifiadmin.platform.generated.WifiConfigurationType;
 import org.springframework.stereotype.Component;
@@ -27,12 +28,28 @@ class PlatformMapper {
     WifiConfiguration toDomain(WifiConfigurationType type) {
         return new WifiConfiguration(
                 type.getCpeId(),
-                WifiBand.valueOf(type.getWifiBand().name()),
+                toWifiBand(type.getWifiBand()),
                 type.getSsid(),
                 type.getEncryptionType() == null
                         ? null
-                        : EncryptionType.valueOf(type.getEncryptionType().value()),
+                        : toEncryptionType(type.getEncryptionType()),
                 type.getPassword()
         );
+    }
+
+    private static WifiBand toWifiBand(WifiBandType raw) {
+        try {
+            return WifiBand.valueOf(raw.name());
+        } catch (IllegalArgumentException e) {
+            throw new PlatformException("Unknown wifi band from platform: " + raw.name(), e);
+        }
+    }
+
+    private static EncryptionType toEncryptionType(hr.vviskov.wifiadmin.platform.generated.EncryptionType raw) {
+        try {
+            return EncryptionType.valueOf(raw.value());
+        } catch (IllegalArgumentException e) {
+            throw new PlatformException("Unknown encryption type from platform: " + raw.value(), e);
+        }
     }
 }

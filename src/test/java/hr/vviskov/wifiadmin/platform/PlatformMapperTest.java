@@ -106,4 +106,5 @@ class PlatformMapperTest {
 
         assertThat(roundTripped.wifiBand()).isEqualTo(band);
     }
+
 }

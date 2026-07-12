@@ -1,3 +1,54 @@
+# WiFi parametri
+
+## Pokretanje rješenja
+
+### Preduvjeti
+
+- Java 21+
+- Maven 3.9+
+- Docker Desktop
+- Node.js 18+
+
+### 1. Pokretanje infrastrukture (Mockoon + PostgreSQL)
+
+```bash
+docker compose up -d
+```
+
+- Mockoon (mock platforme) dostupan na `http://localhost:8080/platform`
+- PostgreSQL dostupan na `localhost:5433`
+
+Liquibase automatski kreira shemu i upisuje seed podatke (`CPE_001`–`CPE_005`) pri prvom pokretanju backenda.
+
+### 2. Pokretanje backenda
+
+```bash
+mvn spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+Backend je dostupan na `http://localhost:8081`.
+
+Autentikacija: Basic Auth, korisničko ime `admin`, lozinka `admin`.
+
+### 3. Pokretanje frontenda (opcionalno)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend je dostupan na `http://localhost:5173`.
+
+### Zaustavljanje
+
+```bash
+docker compose down        # zaustavljanje kontejnera uz zadržavanje podataka u bazi
+docker compose down -v     # zaustavljanje kontejnera uz brisanje baze
+```
+
+---
+
 # WiFi parametri — zadatak
 
 U aplikaciji MojTelekom pretplatnik može dohvatiti parametre WiFi mreže postavljene na HT routeru koji je instaliran na korisnikovoj adresi.
@@ -138,50 +189,3 @@ curl -s -X POST "http://localhost:8080/platform" \
 | [wsdl/wifi-platform.wsdl](wsdl/wifi-platform.wsdl) | WSDL platforme (SOAP 1.1, document/literal) |
 | [mockoon/platform-mock.json](mockoon/platform-mock.json) | Mockoon okruženje (generirano skriptom) |
 | [docker-compose.yml](docker-compose.yml) | Mockoon CLI kontejner |
-
-## Pokretanje rješenja
-
-### Preduvjeti
-
-- Java 21+
-- Maven 3.9+
-- Docker Desktop
-- Node.js 18+
-
-### 1. Pokretanje infrastrukture (Mockoon + PostgreSQL)
-
-```bash
-docker compose up -d
-```
-
-- Mockoon (mock platforme) dostupan na `http://localhost:8080/platform`
-- PostgreSQL dostupan na `localhost:5433`
-
-Liquibase automatski kreira shemu i upisuje seed podatke (`CPE_001`–`CPE_005`) pri prvom pokretanju backenda.
-
-### 2. Pokretanje backenda
-
-```bash
-mvn spring-boot:run "-Dspring-boot.run.profiles=local"
-```
-
-Backend je dostupan na `http://localhost:8081`.
-
-Autentikacija: Basic Auth, korisničko ime `admin`, lozinka `admin`.
-
-### 3. Pokretanje frontenda (opcionalno)
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Frontend je dostupan na `http://localhost:5173`.
-
-### Zaustavljanje
-
-```bash
-docker compose down        # zaustavljanje kontejnera uz zadržavanje podataka u bazi
-docker compose down -v     # zaustavljanje kontejnera uz brisanje baze
-```
