@@ -3,3 +3,12 @@ package-lock.json
 .env
 *.log
 scripts/
+
+# Java / Maven
+target/
+
+# Frontend build output
+dist/
+
+# IDE
+.idea/
