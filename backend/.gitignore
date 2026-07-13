@@ -1,0 +1,20 @@
+# IntelliJ IDEA
+.idea/*
+!.idea/codeStyles/
+!.idea/runConfigurations
+
+# Java
+*.class
+
+# Gradle
+.gradle/
+build/
+out/
+lib/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Codex
+.codex/*
+
+# JWT tokens
+.jwt
