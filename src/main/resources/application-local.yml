@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5433/wifi_admin
+    username: wifi_admin
+    password: wifi_admin
+
+wifi:
+  platform:
+    url: http://127.0.0.1:8080/platform
+    log-envelopes: true
+  security:
+    username: admin
+    password: admin
+    password-encryption-key: d2lmaS1hZG1pbi1sb2NhbC1zZWNyZXQta2V5LTEyMzQ=
+  cors:
+    allowed-origin: http://localhost:5173
+
+logging:
+  level:
+    hr.vviskov: DEBUG
+    org.springframework.web.filter.CommonsRequestLoggingFilter: DEBUG

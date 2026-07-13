@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: wifi-admin
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+server:
+  port: 8081
+
+wifi:
+  platform:
+    connect-timeout: 3s
+    read-timeout: 5s
+    log-envelopes: false
+  sync:
+    cron: "0 0 2 * * *"
+    batch-size: 100
+  security:
+    username: ${WIFI_ADMIN_USERNAME}
+    password: ${WIFI_ADMIN_PASSWORD}
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{requestId}] %logger{36} - %msg%n"

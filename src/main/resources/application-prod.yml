@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+wifi:
+  platform:
+    url: ${PLATFORM_URL}
+  security:
+    password-encryption-key: ${WIFI_ADMIN_ENCRYPTION_KEY}
+  cors:
+    allowed-origin: ${WIFI_ADMIN_CORS_ORIGIN}
