@@ -1,0 +1,46 @@
+# Dev stack — default Spring profile (no `prod`).
+#
+#   docker compose -f docker-compose.dev.yml up -d --build
+#
+# Differences from the prod stack (docker-compose.yml):
+#   - no PostgreSQL: backend uses the in-memory H2 database
+#   - GET reads go straight to the platform (wifi.read-source=platform), no cache
+#   - nightly sync disabled, HTTP Basic auth disabled
+# Frontend: http://localhost:3000   Backend: http://localhost:8081   Mock: http://localhost:8080/platform
+services:
+  platform-mock:
+    image: mockoon/cli:9.2.0
+    container_name: platform-mock-dev
+    command:
+      - --data
+      - /data/platform-mock.json
+      - --port
+      - "3000"
+      - --hostname
+      - 0.0.0.0
+    volumes:
+      - ./mockoon/platform-mock.json:/data/platform-mock.json:ro
+    ports:
+      - "8080:3000"
+
+  backend:
+    build: ./backend
+    container_name: wifi-backend-dev
+    # No SPRING_PROFILES_ACTIVE => default profile (H2, read-source=platform,
+    # security off, sync off). Only the mock URL needs overriding for the
+    # compose network.
+    environment:
+      PLATFORM_SOAP_URL: http://platform-mock:3000/platform
+    ports:
+      - "8081:8081"
+    depends_on:
+      platform-mock:
+        condition: service_started
+
+  frontend:
+    build: ./frontend
+    container_name: wifi-frontend-dev
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend

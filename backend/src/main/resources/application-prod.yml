@@ -1,0 +1,28 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/wifi}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME:wifi}
+    password: ${DB_PASSWORD:wifi}
+  jpa:
+    hibernate:
+      # For this exercise Hibernate manages the schema. A production system
+      # should switch to 'validate' and use Flyway/Liquibase migrations.
+      ddl-auto: update
+
+platform:
+  soap:
+    url: ${PLATFORM_SOAP_URL:http://platform-mock:3000/platform}
+
+wifi:
+  read-source: ${WIFI_READ_SOURCE:database}
+  security:
+    enabled: ${WIFI_SECURITY_ENABLED:true}
+    username: ${WIFI_API_USER:admin}
+    password: ${WIFI_API_PASSWORD:changeit}
+  sync:
+    enabled: true
+
+logging:
+  level:
+    hr.telekom.wifi: INFO
