@@ -13,3 +13,52 @@ services:
       - ./mockoon/platform-mock.json:/data/platform-mock.json:ro
     ports:
       - "8080:3000"
+
+  db:
+    image: postgres:16-alpine
+    container_name: wifi-db
+    environment:
+      POSTGRES_DB: wifi
+      POSTGRES_USER: wifi
+      POSTGRES_PASSWORD: wifi
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wifi"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: wifi-backend
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # Reach the mock over the compose network (avoids host localhost issues)
+      PLATFORM_SOAP_URL: http://platform-mock:3000/platform
+      DB_URL: jdbc:postgresql://db:5432/wifi
+      DB_USERNAME: wifi
+      DB_PASSWORD: wifi
+      WIFI_READ_SOURCE: database
+      # API auth: off by default so the bundled frontend works out of the box.
+      # Set to "true" to require HTTP Basic (admin/admin) on the API.
+      WIFI_SECURITY_ENABLED: "false"
+      WIFI_API_USER: admin
+      WIFI_API_PASSWORD: admin
+      # Nightly sync — CPEs to keep in the DB
+      WIFI_SYNC_CPE_IDS: CPE_001,CPE_002,CPE_003,CPE_004,CPE_005,CPE_006,CPE_007,CPE_008,CPE_009,CPE_010,CPE_011,CPE_012
+    ports:
+      - "8081:8081"
+    depends_on:
+      db:
+        condition: service_healthy
+      platform-mock:
+        condition: service_started
+
+  frontend:
+    build: ./frontend
+    container_name: wifi-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
