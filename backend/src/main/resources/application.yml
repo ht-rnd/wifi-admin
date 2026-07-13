@@ -1,0 +1,51 @@
+spring:
+  application:
+    name: wifi-admin-api
+  datasource:
+    url: jdbc:h2:mem:wifi;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+server:
+  port: 8081
+
+# Downstream SOAP platform (Mockoon mock by default)
+platform:
+  soap:
+    url: http://localhost:8080/platform
+    connect-timeout: 3s
+    read-timeout: 5s
+
+wifi:
+  # platform | database  — where GET reads are served from
+  read-source: platform
+  security:
+    enabled: false
+    username: admin
+    password: admin
+  # 5173 = Vite dev server; 3000 = frontend served by nginx in docker-compose
+  cors:
+    allowed-origins: "http://localhost:5173,http://localhost:3000"
+  sync:
+    enabled: false
+    cron: "0 0 2 * * *"      # 02:00 every day
+    batch-size: 50
+    cpe-ids: []              # explicit CPE ids to sync (mock has no list endpoint)
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    hr.telekom.wifi: INFO
+  pattern:
+    # include the request correlation id (set by RequestLoggingFilter) in each line
+    level: "%5p [%X{requestId:-}]"
