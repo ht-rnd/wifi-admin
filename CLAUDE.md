@@ -66,7 +66,8 @@ Project skills live in `.claude/skills/` and auto-load in Claude Code:
 ## Build & run
 
 ```bash
-docker compose up -d --build          # full stack: :3000 UI, :8081 API, :8080 mock
+docker compose up -d --build          # prod stack: Postgres + DB cache + sync + auth-ready
+docker compose -f docker-compose.dev.yml up -d --build   # dev stack: H2, platform reads, no auth, no Postgres
 cd backend && mvn test                # backend tests
 cd backend && mvn spring-boot:run     # backend only (H2, reads from platform, no auth)
 cd frontend && npm install && npm run dev    # UI on :5173, proxies to :8081
