@@ -1,0 +1,18 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: wifi-admin
+
+# Vanjska SOAP platforma (u lokalnom razvoju: Mockoon iz docker-compose.yml)
+platform:
+  url: http://localhost:8080/platform
+  connect-timeout: 2s
+  read-timeout: 5s
+
+logging:
+  level:
+    hr.ht.wifiadmin: INFO
+    # Za ispis cijelih SOAP poruka (lozinke su vidljive! samo lokalno):
+    # org.springframework.ws.client.MessageTracing: TRACE

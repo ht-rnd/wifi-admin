@@ -1,0 +1,87 @@
+package hr.ht.wifiadmin;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import hr.ht.wifiadmin.api.dto.EncryptionType;
+import hr.ht.wifiadmin.api.dto.ErrorBody;
+import hr.ht.wifiadmin.api.dto.WifiBand;
+import hr.ht.wifiadmin.api.dto.WifiConfigurationDto;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+/**
+ * End-to-end test: REST → naša aplikacija → SOAP → pravi Mockoon mock (docker compose up -d).
+ * Ako mock ne radi na localhost:8080, test se preskače (ne pada).
+ */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class PlatformMockIntegrationTest {
+
+    @Autowired
+    private TestRestTemplate rest;
+
+    @BeforeAll
+    static void requireRunningMock() {
+        try (Socket socket = new Socket()) {
+            socket.connect(new InetSocketAddress("localhost", 8080), 500);
+        } catch (Exception e) {
+            assumeTrue(false, "Mock platforme ne radi na localhost:8080 (docker compose up -d) - preskačem");
+        }
+    }
+
+    @Test
+    void getExistingCpe() {
+        ResponseEntity<WifiConfigurationDto> response =
+                rest.getForEntity("/wifi-parameter/CPE_004", WifiConfigurationDto.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().cpeId()).isEqualTo("CPE_004");
+        assertThat(response.getBody().ssid()).isNotBlank();
+    }
+
+    @Test
+    void getUnknownCpeReturns404() {
+        ResponseEntity<ErrorBody> response = rest.getForEntity("/wifi-parameter/CPE_999", ErrorBody.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody().code()).isEqualTo("CPE_NOT_FOUND");
+    }
+
+    @Test
+    void updateIsVisibleOnNextGetAndCanBeReverted() {
+        WifiConfigurationDto original = rest.getForObject("/wifi-parameter/CPE_012", WifiConfigurationDto.class);
+        WifiConfigurationDto changed = new WifiConfigurationDto(
+                "CPE_012", WifiBand.BAND_5_GHZ, "IT-test", EncryptionType.WPA2_PSK, "integracijski-test");
+
+        try {
+            ResponseEntity<WifiConfigurationDto> put = rest.exchange(
+                    "/wifi-parameter", HttpMethod.PUT, new HttpEntity<>(changed), WifiConfigurationDto.class);
+            assertThat(put.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(put.getBody()).isEqualTo(changed);
+
+            assertThat(rest.getForObject("/wifi-parameter/CPE_012", WifiConfigurationDto.class)).isEqualTo(changed);
+        } finally {
+            rest.exchange("/wifi-parameter", HttpMethod.PUT, new HttpEntity<>(original), WifiConfigurationDto.class);
+        }
+    }
+
+    @Test
+    void updateUnknownCpeReturns404() {
+        WifiConfigurationDto unknown = new WifiConfigurationDto(
+                "CPE_999", WifiBand.BAND_5_GHZ, "x", EncryptionType.OPEN, null);
+
+        ResponseEntity<ErrorBody> response =
+                rest.exchange("/wifi-parameter", HttpMethod.PUT, new HttpEntity<>(unknown), ErrorBody.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
+}
