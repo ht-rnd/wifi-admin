@@ -1,5 +1,7 @@
 package hr.ht.wifiadmin.sync;
 
+import hr.ht.wifiadmin.logging.LogContext;
+import org.slf4j.MDC;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -24,6 +26,11 @@ public class WifiSyncScheduler {
 
     @Scheduled(cron = "${wifi.sync.cron}", zone = "${wifi.sync.zone}")
     public void syncNightly() {
-        syncService.syncLeastRecentlySynced(properties.batchSize());
+        MDC.put(LogContext.REQUEST_ID, "sync");
+        try {
+            syncService.syncLeastRecentlySynced(properties.batchSize());
+        } finally {
+            MDC.remove(LogContext.REQUEST_ID);
+        }
     }
 }

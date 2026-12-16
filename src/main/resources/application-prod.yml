@@ -1,0 +1,28 @@
+# Produkcija: pokretanje s --spring.profiles.active=prod (ili SPRING_PROFILES_ACTIVE=prod).
+# Nema zadanih vrijednosti: ako neka varijabla okoline nedostaje, aplikacija se ne pokrene.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+platform:
+  url: ${PLATFORM_URL}
+
+wifi:
+  password-encryption-key: ${WIFI_PASSWORD_KEY}
+  security:
+    users:
+      - username: ${API_USERNAME}
+        password: ${API_PASSWORD_HASH}   # npr. {bcrypt}$2a$10$...
+
+logging:
+  file:
+    name: ${LOG_FILE:logs/wifi-admin.log}
+  structured:
+    format:
+      file: ecs                        # JSON linije (Elastic Common Schema) za ELK/Kibanu; konzola ostaje čitljiva
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 30

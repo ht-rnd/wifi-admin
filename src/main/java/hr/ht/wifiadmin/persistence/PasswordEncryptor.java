@@ -42,7 +42,6 @@ public class PasswordEncryptor implements AttributeConverter<String, String> {
         this.key = new SecretKeySpec(keyBytes, "AES");
     }
 
-    /** Lozinka → vrijednost za bazu. */
     @Override
     public String convertToDatabaseColumn(String password) {
         if (password == null) {
@@ -62,7 +61,6 @@ public class PasswordEncryptor implements AttributeConverter<String, String> {
         }
     }
 
-    /** Vrijednost iz baze → lozinka. */
     @Override
     public String convertToEntityAttribute(String stored) {
         if (stored == null) {

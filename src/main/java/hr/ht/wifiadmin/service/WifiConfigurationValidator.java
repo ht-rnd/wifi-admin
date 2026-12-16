@@ -24,11 +24,6 @@ public class WifiConfigurationValidator {
     private static final int MAX_PASSPHRASE_LENGTH = 63;
     private static final Pattern PRINTABLE_ASCII = Pattern.compile("[\\x20-\\x7E]+");
 
-    /**
-     * Provjerava konfiguraciju i vraća normaliziranu verziju (s popunjenim encryptionType).
-     *
-     * @throws ValidationException ako je povrijeđeno neko pravilo
-     */
     public WifiConfigurationDto validateAndNormalize(WifiConfigurationDto config) {
         EncryptionType encryption = config.encryptionType() == null ? EncryptionType.OPEN : config.encryptionType();
         String password = config.password();

@@ -1,0 +1,23 @@
+# Lokalni razvoj: docker compose up -d (mock platforme + PostgreSQL). Ništa od ovoga nije tajna.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/wifiadmin
+    username: wifiadmin
+    password: wifiadmin
+
+platform:
+  url: http://localhost:8080/platform
+
+wifi:
+  # Razvojni AES-256 ključ za lozinke u bazi (Base64 od 32 bajta)
+  password-encryption-key: +qhe8OU18QqgMgUcrsFD3nO3Q4YPcjduH2CSkYPMSvk=
+  security:
+    users:
+      - username: mojtelekom
+        password: "{bcrypt}$2a$10$R/cs4WAVrzcne82s/vpw4.xZjlAmqSgIvZQA8QURNsx.XGBqM7yFy"   # dev-lozinka
+
+logging:
+  level:
+    hr.ht.wifiadmin: DEBUG
+    # Za ispis cijelih SOAP poruka (lozinke su vidljive! samo lokalno):
+    # org.springframework.ws.client.MessageTracing: TRACE

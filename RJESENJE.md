@@ -32,17 +32,15 @@ ili kao jar:
 java -jar target/wifi-admin-1.0.0-SNAPSHOT.jar
 ```
 
-Konfiguracija je u `src/main/resources/application.yml` i može se nadjačati varijablama okoline, npr. `PLATFORM_URL`, `PLATFORM_READ_TIMEOUT=10s`, `SERVER_PORT=9090`:
+Bez zadanog profila pokreće se **dev** profil (lokalni Docker, razvojni ključ i korisnik). Profili su opisani u sekciji [Profili](#profili).
+
+Zajedničke postavke (`application.yml`), mogu se nadjačati argumentom (`--server.port=9090`) ili varijablom okoline (`SERVER_PORT=9090`):
 
 | Ključ | Default | Opis |
 |-------|---------|------|
 | `server.port` | `8081` | port REST API-ja |
-| `platform.url` | `http://localhost:8080/platform` | SOAP endpoint platforme |
 | `platform.connect-timeout` | `2s` | timeout spajanja |
 | `platform.read-timeout` | `5s` | timeout čekanja odgovora |
-| `DB_URL` | `jdbc:postgresql://localhost:5433/wifiadmin` | baza |
-| `DB_USERNAME` / `DB_PASSWORD` | `wifiadmin` / `wifiadmin` | korisnik baze |
-| `WIFI_PASSWORD_KEY` | razvojni ključ iz `application.yml` | AES-256 ključ za lozinke u bazi (Base64 od 32 bajta). **Izvan lokalnog razvoja obavezno postaviti vlastiti.** |
 | `wifi.sync.enabled` | `true` | uključuje noćnu sinkronizaciju |
 | `wifi.sync.cron` | `0 0 2 * * *` | kada se pokreće (svaku noć u 2:00) |
 | `wifi.sync.zone` | `Europe/Zagreb` | vremenska zona za cron |
@@ -50,12 +48,14 @@ Konfiguracija je u `src/main/resources/application.yml` i može se nadjačati va
 
 ## Primjeri poziva
 
+Svi pozivi traže HTTP Basic autentikaciju. U dev profilu korisnik je `mojtelekom` / `dev-lozinka` (u Postmanu: *Authorization → Basic Auth*).
+
 ```bash
 # dohvat
-curl http://localhost:8081/wifi-parameter/CPE_001
+curl -u mojtelekom:dev-lozinka http://localhost:8081/wifi-parameter/CPE_001
 
 # promjena
-curl -X PUT http://localhost:8081/wifi-parameter \
+curl -u mojtelekom:dev-lozinka -X PUT http://localhost:8081/wifi-parameter \
   -H "Content-Type: application/json" \
   -d '{"cpeId":"CPE_001","wifiBand":"BAND_5_GHZ","ssid":"Office-5G","encryptionType":"WPA2_PSK","password":"nova-lozinka"}'
 ```
@@ -65,6 +65,7 @@ curl -X PUT http://localhost:8081/wifi-parameter \
 ```text
 api/WifiParameterController         REST endpointi prema openapi.yaml (+ Bean Validation)
 api/GlobalExceptionHandler          iznimke → HTTP status + ErrorBody {message, code}
+api/dto/ErrorCodes                  kodovi grešaka (VALIDATION_ERROR, UNAUTHORIZED...), dijele ih handler i sigurnost
 service/WifiParameterService        poslovna logika: GET iz baze (ili s platforme pa u bazu), PUT na platformu pa u bazu
 service/WifiConfigurationValidator  pravila lozinka vs. tip šifriranja
 soap/WifiPlatformClient             SOAP klijent: DTO ↔ SOAP (preko WifiMapper), mapiranje SOAP grešaka
@@ -77,6 +78,12 @@ persistence/WifiConfigurationRepository   Spring Data JPA repozitorij
 persistence/PasswordEncryptor       AES-GCM kriptiranje lozinke pri spremanju/čitanju
 sync/WifiSyncScheduler              okida sinkronizaciju prema cronu (wifi.sync.*)
 sync/WifiSyncService                osvježi N najstarijih zapisa s platforme, obriše nepostojeće
+security/SecurityConfig             HTTP Basic, korisnici iz konfiguracije, 401 u ErrorBody formatu
+security/ApiUsersProperties         popis API korisnika (wifi.security.users)
+logging/RequestLoggingFilter        request ID (X-Request-Id) + jedna log linija po zahtjevu
+logging/LogContext                  ključevi u MDC-u (requestId), dijele ga filter i scheduler
+config/RequiredEnvironmentVariablesCheck  na startu javi koje varijable okoline nedostaju
+resources/application*.yml          zajedničke postavke + profili dev / prod
 resources/db/migration/*.sql        Flyway migracije (shema baze)
 ```
 
@@ -160,7 +167,7 @@ Danas imaju ista polja, ali se mogu mijenjati neovisno. `WifiMapper` je jedino m
 - **Shema** se radi Flyway migracijom (`src/main/resources/db/migration/V1__wifi_configuration.sql`). Hibernate je samo provjerava (`ddl-auto: validate`).
 - **Tablica** `wifi_configuration`: `cpe_id` (ključ), `wifi_band`, `ssid`, `encryption_type`, `password_encrypted` i `synced_at` (kad je zapis zadnji put usklađen s platformom).
 - **Platforma ostaje izvor istine:** u bazu se sprema samo ono što je platforma vratila (GET) ili potvrdila (PUT). Ako PUT na platformi ne uspije, baza se ne mijenja.
-- **Lozinke** se ne mogu hashirati jer ih GET mora vratiti, pa se kriptiraju **AES-256-GCM** (`PasswordEncryptor`, JPA `AttributeConverter`), s novim nasumičnim IV-om za svaki zapis. Ključ dolazi iz `WIFI_PASSWORD_KEY`.
+- **Lozinke** se ne mogu hashirati jer ih GET mora vratiti, pa se kriptiraju **AES-256-GCM** (`PasswordEncryptor`, JPA `AttributeConverter`), s novim nasumičnim IV-om za svaki zapis. Ključ je `wifi.password-encryption-key` (u prod profilu varijabla okoline `WIFI_PASSWORD_KEY`).
 - **Zastarijevanje:** promjene napravljene na platformi mimo ove aplikacije ne vide se dok se zapis ne osvježi. To rješava noćna sinkronizacija (vidi dolje).
 
 Sadržaj tablice:
@@ -203,6 +210,52 @@ Nakon sljedećeg pokretanja CPE_001 opet ima podatke s platforme, a `CPE_BRISI` 
 
 **Ograničenje:** ako aplikacija radi u više instanci, svaka bi pokrenula svoju sinkronizaciju. Za to bi trebao distribuirani lock (npr. ShedLock), što ovdje nije rađeno.
 
+## Sigurnost
+
+- Svaki zahtjev mora imati **HTTP Basic** autentikaciju (Spring Security). Bez nje ili s krivom lozinkom odgovor je `401` s istim formatom greške kao ostale: `{"message":"Potrebna je autentikacija (HTTP Basic)","code":"UNAUTHORIZED"}`.
+- Korisnici (klijenti API-ja, npr. backend MojTelekom aplikacije) zadaju se u konfiguraciji, `wifi.security.users`. Lozinke su spremljene kao **BCrypt hash** (`{bcrypt}$2a$10$...`), nikad kao čisti tekst.
+- API nema sesije ni kolačiće (stateless), pa CSRF zaštita nije potrebna i isključena je.
+- Lozinke WiFi mreža su u bazi kriptirane (AES-256-GCM), a u logovima se nikad ne ispisuju.
+- Basic šalje lozinku uz svaki zahtjev, pa izvan lokalnog razvoja API mora biti iza **HTTPS-a** (obično na load balanceru ili API gatewayu).
+
+Hash za novog korisnika može se napraviti npr. s `htpasswd -bnBC 10 "" lozinka | tr -d ':'` (rezultatu dodati prefiks `{bcrypt}`).
+
+## Logiranje
+
+- **Request ID:** svaki zahtjev dobije ID. Ako ga klijent pošalje u zaglavlju `X-Request-Id`, preuzima se (samo slova, brojke i `-`, do 64 znaka), inače se generira. Vraća se u odgovoru i nalazi se u **svakoj log liniji** tog zahtjeva, pa se cijeli tok (REST → SOAP → baza) lako pronađe. Linije noćne sinkronizacije imaju oznaku `sync`.
+- **Jedna linija po zahtjevu:** metoda, putanja, status, trajanje i korisnik:
+  ```
+  INFO [demo-42] ... RequestLoggingFilter : GET /wifi-parameter/CPE_001 → 200 (251 ms, korisnik: mojtelekom)
+  ```
+  Logiraju se i odbijeni (401) zahtjevi.
+- **Format:** u dev profilu čitljiv tekst u konzoli. U prod profilu još i datoteka `logs/wifi-admin.log` u **JSON (ECS) formatu**, spremna za ELK/Kibanu, s rotacijom (10 MB, 30 datoteka).
+
+## Profili
+
+| Profil | Kada | Što postavlja |
+|---|---|---|
+| `dev` | default, lokalni razvoj | lokalni Docker (baza :5433, mock :8080), razvojni ključ za lozinke, korisnik `mojtelekom`/`dev-lozinka`, DEBUG log za `hr.ht.wifiadmin` |
+| `prod` | `--spring.profiles.active=prod` | sve iz varijabli okoline, bez zadanih vrijednosti; JSON log u datoteku |
+| `test` | automatski testovi | H2 u memoriji, testni korisnik, scheduler isključen |
+
+Prod profil traži ove varijable okoline:
+
+| Varijabla | Opis |
+|---|---|
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | baza |
+| `PLATFORM_URL` | SOAP endpoint platforme |
+| `WIFI_PASSWORD_KEY` | AES-256 ključ za lozinke u bazi (Base64 od 32 bajta) |
+| `API_USERNAME`, `API_PASSWORD_HASH` | API korisnik i BCrypt hash njegove lozinke |
+| `LOG_FILE` (neobavezno) | putanja log datoteke, default `logs/wifi-admin.log` |
+
+Ako neka obavezna nedostaje, aplikacija se **ne pokrene** i odmah javi koje:
+
+```
+IllegalStateException: Nedostaju varijable okoline: API_PASSWORD_HASH, DB_URL, ...
+```
+
+Bez te provjere Spring bi vrijednost ostavio doslovno (`${DB_URL}`) i aplikacija bi pala kasnije s nejasnom greškom (`URL must start with 'jdbc'`).
+
 ## Validacija (REST sloj → 400)
 
 | Pravilo | |
@@ -219,6 +272,7 @@ Nakon sljedećeg pokretanja CPE_001 opet ima podatke s platforme, a `CPE_BRISI` 
 | Situacija | HTTP | `code` |
 |---|---|---|
 | neispravan ulaz | 400 | `VALIDATION_ERROR` |
+| nema autentikacije ili je kriva | 401 | `UNAUTHORIZED` |
 | platforma vrati fault `NotFound` | 404 | `CPE_NOT_FOUND` |
 | drugi SOAP fault, HTTP greška, neispravan odgovor, timeout ili nedostupnost platforme | 502 | `PLATFORM_ERROR` |
 | neočekivana greška | 500 | `INTERNAL_ERROR` |
@@ -244,6 +298,8 @@ Nakon sljedećeg pokretanja CPE_001 opet ima podatke s platforme, a `CPE_BRISI` 
 - `WifiSyncServiceTest`: ažuriranje, brisanje nepostojećih, nastavak nakon greške, poštivanje `batch-size`.
 - `WifiPlatformClientTest`: točan oblik SOAP zahtjeva (prefiksi, namespace, SOAPAction) i mapiranje faultova i timeouta (`MockWebServiceServer`).
 - `PlatformSoapMessageFactoryTest`: parsiranje odgovora s praznim redom.
+- `SecurityConfigTest`: 401 bez ili s krivom lozinkom, prolaz s ispravnom, `X-Request-Id` u odgovoru.
+- `RequiredEnvironmentVariablesCheckTest`: popis varijabli okoline koje nedostaju.
 - `PlatformMockIntegrationTest`: end-to-end preko pravog mocka (REST i sinkronizacija), s H2 bazom (profil `test`). **Preskače se** ako mock nije pokrenut.
 
 Testovi ne trebaju Docker bazu jer koriste H2 u memoriji, u PostgreSQL načinu rada.

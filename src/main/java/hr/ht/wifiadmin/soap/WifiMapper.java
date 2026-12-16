@@ -37,8 +37,6 @@ final class WifiMapper {
                 emptyToNull(soap.getPassword()));
     }
 
-    // Isto ime enuma postoji u REST i SOAP modelu, pa se SOAP verzija piše punim imenom.
-
     private static hr.ht.wifiadmin.soap.generated.EncryptionType toSoapEncryption(EncryptionType encryption) {
         return encryption == null
                 ? null

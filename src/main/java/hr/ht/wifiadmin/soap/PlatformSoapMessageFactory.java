@@ -26,7 +26,6 @@ public class PlatformSoapMessageFactory extends SaajSoapMessageFactory {
 
     private static final String SOAP_PREFIX = "soap";
 
-    /** Odlazna poruka: prazna omotnica sa soap: prefiksom. */
     @Override
     public SaajSoapMessage createWebServiceMessage() {
         SaajSoapMessage message = super.createWebServiceMessage();
@@ -39,7 +38,7 @@ public class PlatformSoapMessageFactory extends SaajSoapMessageFactory {
             envelope.getBody().setPrefix(SOAP_PREFIX);
             SOAPHeader header = envelope.getHeader();
             if (header != null) {
-                header.detachNode(); // prazan <Header> nije potreban
+                header.detachNode();
             }
             envelope.removeNamespaceDeclaration(oldPrefix);
         } catch (SOAPException e) {
@@ -48,7 +47,6 @@ public class PlatformSoapMessageFactory extends SaajSoapMessageFactory {
         return message;
     }
 
-    /** Dolazna poruka: preskoči prazne znakove na početku pa parsiraj normalno. */
     @Override
     public SaajSoapMessage createWebServiceMessage(InputStream inputStream) throws IOException {
         byte[] bytes = inputStream.readAllBytes();

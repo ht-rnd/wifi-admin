@@ -14,7 +14,6 @@ public class SoapConfig {
     @Bean
     public Jaxb2Marshaller platformMarshaller() {
         Jaxb2Marshaller marshaller = new Jaxb2Marshaller();
-        // klase generirane iz wsdl/wifi-platform.wsdl (jaxb-maven-plugin u pom.xml)
         marshaller.setPackagesToScan("hr.ht.wifiadmin.soap.generated");
         // Elementi platforme dobivaju prefiks tns: (umjesto JAXB-ovog ns2:) jer ga mock traži.
         marshaller.setMarshallerProperties(Map.of(
@@ -24,7 +23,7 @@ public class SoapConfig {
 
     @Bean
     public PlatformSoapMessageFactory platformMessageFactory() {
-        return new PlatformSoapMessageFactory(); // SOAP 1.1 (default)
+        return new PlatformSoapMessageFactory();
     }
 
     @Bean
@@ -46,7 +45,6 @@ public class SoapConfig {
         return template;
     }
 
-    /** Kaže JAXB-u koji prefiks koristiti za namespace platforme. */
     static class PlatformPrefixMapper extends NamespacePrefixMapper {
         @Override
         public String getPreferredPrefix(String namespaceUri, String suggestion, boolean requirePrefix) {

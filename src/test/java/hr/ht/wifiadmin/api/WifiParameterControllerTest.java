@@ -10,21 +10,27 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import hr.ht.wifiadmin.api.dto.EncryptionType;
+import hr.ht.wifiadmin.api.dto.ErrorCodes;
 import hr.ht.wifiadmin.api.dto.WifiBand;
 import hr.ht.wifiadmin.api.dto.WifiConfigurationDto;
 import hr.ht.wifiadmin.exception.CpeNotFoundException;
 import hr.ht.wifiadmin.exception.PlatformException;
 import hr.ht.wifiadmin.exception.ValidationException;
+import hr.ht.wifiadmin.security.SecurityConfig;
 import hr.ht.wifiadmin.service.WifiParameterService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** REST sloj: statusi i oblik odgovora prema openapi/openapi.yaml (servis je mockan). */
 @WebMvcTest(WifiParameterController.class)
+@Import(SecurityConfig.class)
+@WithMockUser(roles = "API_CLIENT")
 class WifiParameterControllerTest {
 
     @Autowired
@@ -70,7 +76,7 @@ class WifiParameterControllerTest {
 
         mockMvc.perform(get("/wifi-parameter/CPE_999"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value(GlobalExceptionHandler.CPE_NOT_FOUND))
+                .andExpect(jsonPath("$.code").value(ErrorCodes.CPE_NOT_FOUND))
                 .andExpect(jsonPath("$.message").isNotEmpty());
     }
 
@@ -81,7 +87,7 @@ class WifiParameterControllerTest {
 
         mockMvc.perform(get("/wifi-parameter/CPE_001"))
                 .andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.code").value(GlobalExceptionHandler.PLATFORM_ERROR))
+                .andExpect(jsonPath("$.code").value(ErrorCodes.PLATFORM_ERROR))
                 .andExpect(jsonPath("$.message").value("Platforma nije dostupna ili nije odgovorila na vrijeme"));
     }
 
@@ -99,7 +105,7 @@ class WifiParameterControllerTest {
     void putMissingRequiredFieldsReturns400() throws Exception {
         mockMvc.perform(put("/wifi-parameter").contentType(MediaType.APPLICATION_JSON).content("{\"cpeId\":\"CPE_001\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(GlobalExceptionHandler.VALIDATION_ERROR))
+                .andExpect(jsonPath("$.code").value(ErrorCodes.VALIDATION_ERROR))
                 .andExpect(jsonPath("$.message").value("ssid je obavezan; wifiBand je obavezan"));
 
         verifyNoInteractions(service);
@@ -110,7 +116,7 @@ class WifiParameterControllerTest {
         mockMvc.perform(put("/wifi-parameter").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"cpeId\":\"CPE_001\",\"wifiBand\":\"BAND_6_GHZ\",\"ssid\":\"x\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value(GlobalExceptionHandler.VALIDATION_ERROR));
+                .andExpect(jsonPath("$.code").value(ErrorCodes.VALIDATION_ERROR));
     }
 
     @Test

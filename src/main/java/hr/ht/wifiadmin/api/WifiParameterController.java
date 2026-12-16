@@ -22,13 +22,11 @@ public class WifiParameterController {
         this.service = service;
     }
 
-    /** operationId: getWifiParameter */
     @GetMapping("/{cpeId}")
     public WifiConfigurationDto getWifiParameter(@PathVariable String cpeId) {
         return service.getWifiParameter(cpeId);
     }
 
-    /** operationId: putWifiParameter */
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public WifiConfigurationDto putWifiParameter(@Valid @RequestBody WifiConfigurationDto configuration) {
         return service.updateWifiParameter(configuration);

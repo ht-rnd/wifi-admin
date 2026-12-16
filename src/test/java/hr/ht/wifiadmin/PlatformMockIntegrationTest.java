@@ -15,6 +15,7 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,6 +35,9 @@ import org.springframework.test.context.ActiveProfiles;
 class PlatformMockIntegrationTest {
 
     @Autowired
+    private TestRestTemplate anonymous;
+
+    /** Klijent s HTTP Basic korisnikom iz application-test.yml. */
     private TestRestTemplate rest;
 
     @Autowired
@@ -49,6 +53,19 @@ class PlatformMockIntegrationTest {
         } catch (Exception e) {
             assumeTrue(false, "Mock platforme ne radi na localhost:8080 (docker compose up -d) - preskačem");
         }
+    }
+
+    @BeforeEach
+    void authenticate() {
+        rest = anonymous.withBasicAuth("test", "test-lozinka");
+    }
+
+    @Test
+    void requestWithoutCredentialsIsRejected() {
+        ResponseEntity<ErrorBody> response = anonymous.getForEntity("/wifi-parameter/CPE_004", ErrorBody.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getBody().code()).isEqualTo("UNAUTHORIZED");
     }
 
     @Test

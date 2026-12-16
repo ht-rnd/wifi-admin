@@ -25,7 +25,6 @@ public record WifiConfigurationDto(
 
         String password) {
 
-    /** Lozinka se nikad ne ispisuje (npr. u logovima). */
     @Override
     public String toString() {
         return "WifiConfigurationDto[cpeId=" + cpeId

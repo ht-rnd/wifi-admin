@@ -1,5 +1,10 @@
 package hr.ht.wifiadmin.api;
 
+import static hr.ht.wifiadmin.api.dto.ErrorCodes.CPE_NOT_FOUND;
+import static hr.ht.wifiadmin.api.dto.ErrorCodes.INTERNAL_ERROR;
+import static hr.ht.wifiadmin.api.dto.ErrorCodes.PLATFORM_ERROR;
+import static hr.ht.wifiadmin.api.dto.ErrorCodes.VALIDATION_ERROR;
+
 import hr.ht.wifiadmin.api.dto.ErrorBody;
 import hr.ht.wifiadmin.exception.CpeNotFoundException;
 import hr.ht.wifiadmin.exception.PlatformException;
@@ -22,14 +27,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    public static final String VALIDATION_ERROR = "VALIDATION_ERROR";
-    public static final String CPE_NOT_FOUND = "CPE_NOT_FOUND";
-    public static final String PLATFORM_ERROR = "PLATFORM_ERROR";
-    public static final String INTERNAL_ERROR = "INTERNAL_ERROR";
-
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    /** Bean Validation na DTO-u (@NotBlank, @NotNull, @Size). */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorBody> handleBeanValidation(MethodArgumentNotValidException e) {
         String message = e.getBindingResult().getFieldErrors().stream()
@@ -39,13 +38,11 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, message, VALIDATION_ERROR);
     }
 
-    /** Neispravan JSON ili nepoznata enum vrijednost (npr. wifiBand = "BAND_6_GHZ"). */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorBody> handleUnreadable(HttpMessageNotReadableException e) {
         return error(HttpStatus.BAD_REQUEST, "Neispravno tijelo zahtjeva (JSON ili vrijednost polja)", VALIDATION_ERROR);
     }
 
-    /** Poslovna pravila (lozinka vs. tip šifriranja). */
     @ExceptionHandler(ValidationException.class)
     public ResponseEntity<ErrorBody> handleValidation(ValidationException e) {
         return error(HttpStatus.BAD_REQUEST, e.getMessage(), VALIDATION_ERROR);
@@ -61,7 +58,6 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.BAD_GATEWAY, e.getMessage(), PLATFORM_ERROR);
     }
 
-    /** Sve ostale iznimke. */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorBody> handleOther(Exception e) {
         if (e instanceof ErrorResponse springError) {
@@ -70,14 +66,12 @@ public class GlobalExceptionHandler {
         return unexpectedError(e);
     }
 
-    /** Springove standardne greške (405, 415, nepoznata ruta...) zadržavaju svoj status. */
     private static ResponseEntity<ErrorBody> springStandardError(ErrorResponse springError, Exception e) {
         HttpStatusCode status = springError.getStatusCode();
         String detail = springError.getBody().getDetail();
         return error(status, detail != null ? detail : e.getMessage(), "HTTP_" + status.value());
     }
 
-    /** Nepredviđena greška: logira se, a klijentu se ne otkrivaju detalji. */
     private static ResponseEntity<ErrorBody> unexpectedError(Exception e) {
         log.error("Neočekivana greška", e);
         return error(HttpStatus.INTERNAL_SERVER_ERROR, "Neočekivana greška na serveru", INTERNAL_ERROR);

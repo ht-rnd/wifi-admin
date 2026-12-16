@@ -43,7 +43,6 @@ public class WifiPlatformClient {
         this.webServiceTemplate = platformWebServiceTemplate;
     }
 
-    /** SOAP operacija {@code getCpeID}: dohvat WiFi konfiguracije CPE-a. */
     public WifiConfigurationDto getConfiguration(String cpeId) {
         GetCpeIdRequest request = new GetCpeIdRequest();
         request.setCpeId(cpeId);
@@ -55,7 +54,6 @@ public class WifiPlatformClient {
         throw new PlatformException("Neočekivan odgovor platforme za getCpeID");
     }
 
-    /** SOAP operacija {@code updateCpeId}: promjena WiFi konfiguracije CPE-a. */
     public WifiConfigurationDto updateConfiguration(WifiConfigurationDto configuration) {
         UpdateCpeIdRequest request = new UpdateCpeIdRequest();
         request.setConfiguration(WifiMapper.toSoap(configuration));
@@ -67,7 +65,6 @@ public class WifiPlatformClient {
         throw new PlatformException("Neočekivan odgovor platforme za updateCpeId");
     }
 
-    /** Pošalje SOAP zahtjev i greške platforme prevede u naše iznimke (404 / 502). */
     private Object call(String soapAction, String cpeId, Object request) {
         try {
             return webServiceTemplate.marshalSendAndReceive(request, new SoapActionCallback(soapAction));
@@ -87,11 +84,6 @@ public class WifiPlatformClient {
         }
     }
 
-    /**
-     * Platforma za nepostojeći CPE vraća fault s faultcode {@code tns:NotFound}.
-     * Prefiks tns u faultu nije deklariran pa čitanje faultcode-a može puknuti; tada
-     * se oslanjamo na faultstring ("CPE not found ...").
-     */
     private static boolean isNotFound(SoapFaultClientException e) {
         try {
             QName code = e.getFaultCode();
@@ -99,7 +91,7 @@ public class WifiPlatformClient {
                 return true;
             }
         } catch (RuntimeException ignored) {
-            // nastavljamo s faultstring provjerom
+            // prefiks tns: u faultcode-u nije deklariran pa čitanje može puknuti; tada odlučuje faultstring
         }
         String reason = e.getFaultStringOrReason();
         return reason != null && reason.toLowerCase(Locale.ROOT).contains(NOT_FOUND_FAULT_TEXT);

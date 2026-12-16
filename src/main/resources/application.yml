@@ -1,31 +1,25 @@
+# Zajedničke postavke za sve profile.
+# Postavke koje ovise o okolini (baza, platforma, ključevi, korisnici, logovi) su u application-<profil>.yml:
+#   dev  - lokalni razvoj (default ako profil nije zadan)
+#   prod - produkcija: sve tajne iz varijabli okoline, logovi u datoteku
 server:
   port: 8081
 
 spring:
   application:
     name: wifi-admin
-
-  # Lokalna baza (docker compose up -d → servis wifi-db)
-  datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5433/wifiadmin}
-    username: ${DB_USERNAME:wifiadmin}
-    password: ${DB_PASSWORD:wifiadmin}
+  profiles:
+    default: dev
   jpa:
     hibernate:
       ddl-auto: validate   # shemu radi Flyway (src/main/resources/db/migration), Hibernate je samo provjerava
     open-in-view: false
 
-# Vanjska SOAP platforma (u lokalnom razvoju: Mockoon iz docker-compose.yml)
 platform:
-  url: http://localhost:8080/platform
   connect-timeout: 2s
   read-timeout: 5s
 
-# Ključ za kriptiranje WiFi lozinki u bazi (AES-256, Base64 od 32 bajta).
-# Default je SAMO za lokalni razvoj; izvan njega obavezno postaviti WIFI_PASSWORD_KEY.
 wifi:
-  password-encryption-key: ${WIFI_PASSWORD_KEY:+qhe8OU18QqgMgUcrsFD3nO3Q4YPcjduH2CSkYPMSvk=}
-
   # Noćna sinkronizacija baze s platformom
   sync:
     enabled: true
@@ -34,7 +28,7 @@ wifi:
     batch-size: 100            # najviše toliko CPE-ova po pokretanju (oni koji najdulje nisu osvježeni)
 
 logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"   # request ID iz RequestLoggingFilter-a u svakoj log liniji
   level:
     hr.ht.wifiadmin: INFO
-    # Za ispis cijelih SOAP poruka (lozinke su vidljive! samo lokalno):
-    # org.springframework.ws.client.MessageTracing: TRACE
