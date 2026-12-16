@@ -13,3 +13,19 @@ services:
       - ./mockoon/platform-mock.json:/data/platform-mock.json:ro
     ports:
       - "8080:3000"
+
+  # Baza WiFi Admin aplikacije (dodatni zadatak: lokalna kopija podataka s platforme)
+  wifi-db:
+    image: postgres:16-alpine
+    container_name: wifi-db
+    environment:
+      POSTGRES_DB: wifiadmin
+      POSTGRES_USER: wifiadmin
+      POSTGRES_PASSWORD: wifiadmin
+    volumes:
+      - wifi-db-data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+
+volumes:
+  wifi-db-data:

@@ -7,6 +7,8 @@ import hr.ht.wifiadmin.api.dto.EncryptionType;
 import hr.ht.wifiadmin.api.dto.ErrorBody;
 import hr.ht.wifiadmin.api.dto.WifiBand;
 import hr.ht.wifiadmin.api.dto.WifiConfigurationDto;
+import hr.ht.wifiadmin.persistence.WifiConfigurationEntity;
+import hr.ht.wifiadmin.persistence.WifiConfigurationRepository;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import org.junit.jupiter.api.BeforeAll;
@@ -18,16 +20,21 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.test.context.ActiveProfiles;
 
 /**
  * End-to-end test: REST → naša aplikacija → SOAP → pravi Mockoon mock (docker compose up -d).
- * Ako mock ne radi na localhost:8080, test se preskače (ne pada).
+ * Baza je H2 u memoriji (profil test). Ako mock ne radi na localhost:8080, test se preskače (ne pada).
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("test")
 class PlatformMockIntegrationTest {
 
     @Autowired
     private TestRestTemplate rest;
+
+    @Autowired
+    private WifiConfigurationRepository repository;
 
     @BeforeAll
     static void requireRunningMock() {
@@ -46,6 +53,17 @@ class PlatformMockIntegrationTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody().cpeId()).isEqualTo("CPE_004");
         assertThat(response.getBody().ssid()).isNotBlank();
+    }
+
+    @Test
+    void firstGetStoresConfigurationInDatabase() {
+        repository.deleteById("CPE_005");
+
+        WifiConfigurationDto fromApi = rest.getForObject("/wifi-parameter/CPE_005", WifiConfigurationDto.class);
+
+        assertThat(repository.findById("CPE_005")).get()
+                .extracting(WifiConfigurationEntity::toDto)
+                .isEqualTo(fromApi);
     }
 
     @Test

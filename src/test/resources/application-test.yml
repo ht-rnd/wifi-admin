@@ -1,0 +1,6 @@
+# Profil za testove koji podižu cijelu aplikaciju: H2 u memoriji umjesto PostgreSQL-a (ne treba Docker).
+spring:
+  datasource:
+    url: jdbc:h2:mem:wifiadmin;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:

@@ -4,6 +4,8 @@ REST omotač oko SOAP WiFi platforme. Tekst zadatka nalazi se u [README.md](READ
 
 ```text
 Klijent ──JSON──► WiFi Admin API (:8081) ──SOAP/XML──► platforma / Mockoon mock (:8080/platform)
+                         │
+                         └──► PostgreSQL (:5433): lokalna kopija konfiguracija, GET čita odavde
 ```
 
 | REST endpoint | SOAP operacija |
@@ -14,12 +16,12 @@ Klijent ──JSON──► WiFi Admin API (:8081) ──SOAP/XML──► platf
 ## Preduvjeti
 
 - **JDK 21+**. Maven nije potreban jer projekt ima Maven Wrapper (`mvnw` / `mvnw.cmd`).
-- **Docker** za mock platforme.
+- **Docker** za mock platforme i PostgreSQL bazu.
 
 ## Pokretanje
 
 ```bash
-docker compose up -d          # mock platforme na http://localhost:8080/platform
+docker compose up -d          # mock platforme (:8080) i PostgreSQL (:5433)
 ./mvnw spring-boot:run        # REST API na http://localhost:8081   (Windows: mvnw.cmd spring-boot:run)
 ```
 
@@ -38,6 +40,9 @@ Konfiguracija je u `src/main/resources/application.yml` i može se nadjačati va
 | `platform.url` | `http://localhost:8080/platform` | SOAP endpoint platforme |
 | `platform.connect-timeout` | `2s` | timeout spajanja |
 | `platform.read-timeout` | `5s` | timeout čekanja odgovora |
+| `DB_URL` | `jdbc:postgresql://localhost:5433/wifiadmin` | baza |
+| `DB_USERNAME` / `DB_PASSWORD` | `wifiadmin` / `wifiadmin` | korisnik baze |
+| `WIFI_PASSWORD_KEY` | razvojni ključ iz `application.yml` | AES-256 ključ za lozinke u bazi (Base64 od 32 bajta). **Izvan lokalnog razvoja obavezno postaviti vlastiti.** |
 
 ## Primjeri poziva
 
@@ -56,13 +61,17 @@ curl -X PUT http://localhost:8081/wifi-parameter \
 ```text
 api/WifiParameterController         REST endpointi prema openapi.yaml (+ Bean Validation)
 api/GlobalExceptionHandler          iznimke → HTTP status + ErrorBody {message, code}
-service/WifiParameterService        poslovna logika: validacija → poziv platforme (radi samo s DTO-om)
+service/WifiParameterService        poslovna logika: GET iz baze (ili s platforme pa u bazu), PUT na platformu pa u bazu
 service/WifiConfigurationValidator  pravila lozinka vs. tip šifriranja
 soap/WifiPlatformClient             SOAP klijent: DTO ↔ SOAP (preko WifiMapper), mapiranje SOAP grešaka
 soap/WifiMapper                     REST DTO ↔ JAXB klase
 soap/SoapConfig                     marshaller (prefiks tns:), factory, timeouti
 soap/PlatformSoapMessageFactory     SOAP omotnica (prefiks soap:, preskakanje praznog reda u odgovoru)
 soap/generated/*                    JAXB klase generirane iz wsdl/wifi-platform.wsdl pri buildu (target/)
+persistence/WifiConfigurationEntity       redak tablice wifi_configuration
+persistence/WifiConfigurationRepository   Spring Data JPA repozitorij
+persistence/PasswordEncryptor       AES-GCM kriptiranje lozinke pri spremanju/čitanju
+resources/db/migration/*.sql        Flyway migracije (shema baze)
 ```
 
 ## Kako radi
@@ -75,11 +84,12 @@ api/       WifiParameterController, GlobalExceptionHandler, dto/*
               ▼
 service/   WifiParameterService, WifiConfigurationValidator
               │   poslovna pravila, ne zna za HTTP ni XML
-              ▼
-soap/      WifiMapper, WifiPlatformClient, SoapConfig, PlatformSoapMessageFactory
-              │   zna samo za SOAP/XML
-              ▼
-           platforma (mock) :8080/platform
+              ├──────────────────────────────┐
+              ▼                              ▼
+soap/      WifiPlatformClient, ...      persistence/  Repository, Entity, PasswordEncryptor
+              │   zna samo za SOAP/XML       │   zna samo za bazu
+              ▼                              ▼
+           platforma (mock) :8080       PostgreSQL :5433
 ```
 
 Svaki sloj poziva samo sloj ispod sebe. Spring ih povezuje pri pokretanju (dependency injection kroz konstruktore):
@@ -108,12 +118,20 @@ WebServiceTemplate (Spring WS)
 WifiPlatformClient          Fault NotFound → 404, ostale greške → 502
   └ WifiMapper.toDto            WifiConfigurationType → DTO
   ▼
-WifiParameterService → WifiParameterController
+WifiParameterService        spremi potvrđeno stanje u bazu (lozinka kriptirana)
   ▼
-200 + JSON
+WifiParameterController → 200 + JSON
 ```
 
-GET ide istim putem, samo bez validatora i s operacijom `getCpeID`.
+### Tok zahtjeva (GET)
+
+```text
+GET /wifi-parameter/{cpeId}
+  ▼
+WifiParameterService
+  ├ CPE je u bazi?  DA → vrati iz baze (platforma se ne zove)
+  └                 NE → WifiPlatformClient (getCpeID, isti SOAP tok kao gore) → spremi u bazu → vrati
+```
 
 ### Greške
 
@@ -129,6 +147,21 @@ WifiPlatformClient (fault, timeout, loš XML)   → PlatformException          �
 
 `WifiConfigurationDto` je REST ugovor (OpenAPI), a `WifiConfigurationType` SOAP ugovor (generiran iz WSDL-a).
 Danas imaju ista polja, ali se mogu mijenjati neovisno. `WifiMapper` je jedino mjesto koje zna za oba.
+
+## Baza podataka
+
+- **PostgreSQL 16** u Dockeru: servis `wifi-db` u `docker-compose.yml`, na portu **5433** da ne smeta lokalno instaliranom PostgreSQL-u.
+- **Shema** se radi Flyway migracijom (`src/main/resources/db/migration/V1__wifi_configuration.sql`). Hibernate je samo provjerava (`ddl-auto: validate`).
+- **Tablica** `wifi_configuration`: `cpe_id` (ključ), `wifi_band`, `ssid`, `encryption_type`, `password_encrypted` i `synced_at` (kad je zapis zadnji put usklađen s platformom).
+- **Platforma ostaje izvor istine:** u bazu se sprema samo ono što je platforma vratila (GET) ili potvrdila (PUT). Ako PUT na platformi ne uspije, baza se ne mijenja.
+- **Lozinke** se ne mogu hashirati jer ih GET mora vratiti, pa se kriptiraju **AES-256-GCM** (`PasswordEncryptor`, JPA `AttributeConverter`), s novim nasumičnim IV-om za svaki zapis. Ključ dolazi iz `WIFI_PASSWORD_KEY`.
+- **Ograničenje:** promjene napravljene na platformi mimo ove aplikacije ne vide se dok se zapis ne osvježi. To rješava noćna sinkronizacija (sljedeći dodatni zadatak), za koju je pripremljen stupac `synced_at`.
+
+Sadržaj tablice:
+
+```bash
+docker exec wifi-db psql -U wifiadmin -d wifiadmin -c "select cpe_id, ssid, encryption_type, synced_at from wifi_configuration"
+```
 
 ## Validacija (REST sloj → 400)
 
@@ -165,6 +198,11 @@ Danas imaju ista polja, ali se mogu mijenjati neovisno. `WifiMapper` je jedino m
 
 - `WifiConfigurationValidatorTest`: poslovna pravila.
 - `WifiParameterControllerTest`: REST statusi i format grešaka (`@WebMvcTest`).
+- `WifiParameterServiceTest`: kada se čita iz baze, kada se ide na platformu i što se sprema.
+- `WifiConfigurationRepositoryTest`: Flyway migracija, JPA mapiranje i kriptirana lozinka u bazi (`@DataJpaTest`, H2).
+- `PasswordEncryptorTest`: kriptiranje i dekriptiranje, nasumični IV, krivi ključ.
 - `WifiPlatformClientTest`: točan oblik SOAP zahtjeva (prefiksi, namespace, SOAPAction) i mapiranje faultova i timeouta (`MockWebServiceServer`).
 - `PlatformSoapMessageFactoryTest`: parsiranje odgovora s praznim redom.
-- `PlatformMockIntegrationTest`: end-to-end preko pravog mocka. **Preskače se** ako mock nije pokrenut.
+- `PlatformMockIntegrationTest`: end-to-end preko pravog mocka, s H2 bazom (profil `test`). **Preskače se** ako mock nije pokrenut.
+
+Testovi ne trebaju Docker bazu jer koriste H2 u memoriji, u PostgreSQL načinu rada.
