@@ -50,7 +50,9 @@ public class SoapConfig {
     static class PlatformPrefixMapper extends NamespacePrefixMapper {
         @Override
         public String getPreferredPrefix(String namespaceUri, String suggestion, boolean requirePrefix) {
-            return WifiPlatformClient.PLATFORM_NS.equals(namespaceUri) ? "tns" : suggestion;
+            return WifiPlatformClient.PLATFORM_NS.equals(namespaceUri)
+                    ? WifiPlatformClient.PLATFORM_PREFIX
+                    : suggestion;
         }
     }
 }

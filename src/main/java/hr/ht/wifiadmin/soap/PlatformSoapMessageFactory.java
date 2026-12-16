@@ -24,7 +24,7 @@ import org.springframework.ws.soap.saaj.SaajSoapMessageFactory;
  */
 public class PlatformSoapMessageFactory extends SaajSoapMessageFactory {
 
-    static final String SOAP_PREFIX = "soap";
+    private static final String SOAP_PREFIX = "soap";
 
     /** Odlazna poruka: prazna omotnica sa soap: prefiksom. */
     @Override

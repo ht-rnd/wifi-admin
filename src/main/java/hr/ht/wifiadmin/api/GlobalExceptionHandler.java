@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.FieldError;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -32,7 +33,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorBody> handleBeanValidation(MethodArgumentNotValidException e) {
         String message = e.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getDefaultMessage())
+                .map(FieldError::getDefaultMessage)
                 .sorted()
                 .collect(Collectors.joining("; "));
         return error(HttpStatus.BAD_REQUEST, message, VALIDATION_ERROR);
@@ -60,17 +61,24 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.BAD_GATEWAY, e.getMessage(), PLATFORM_ERROR);
     }
 
-    /**
-     * Sve ostalo. Spring-ove standardne greške (405, 415, nepoznata ruta...) zadržavaju svoj status;
-     * nepredviđene greške postaju 500 bez otkrivanja detalja klijentu.
-     */
+    /** Sve ostale iznimke. */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorBody> handleOther(Exception e) {
-        if (e instanceof ErrorResponse errorResponse) {
-            HttpStatusCode status = errorResponse.getStatusCode();
-            String detail = errorResponse.getBody().getDetail();
-            return error(status, detail != null ? detail : e.getMessage(), "HTTP_" + status.value());
+        if (e instanceof ErrorResponse springError) {
+            return springStandardError(springError, e);
         }
+        return unexpectedError(e);
+    }
+
+    /** Springove standardne greške (405, 415, nepoznata ruta...) zadržavaju svoj status. */
+    private static ResponseEntity<ErrorBody> springStandardError(ErrorResponse springError, Exception e) {
+        HttpStatusCode status = springError.getStatusCode();
+        String detail = springError.getBody().getDetail();
+        return error(status, detail != null ? detail : e.getMessage(), "HTTP_" + status.value());
+    }
+
+    /** Nepredviđena greška: logira se, a klijentu se ne otkrivaju detalji. */
+    private static ResponseEntity<ErrorBody> unexpectedError(Exception e) {
         log.error("Neočekivana greška", e);
         return error(HttpStatus.INTERNAL_SERVER_ERROR, "Neočekivana greška na serveru", INTERNAL_ERROR);
     }

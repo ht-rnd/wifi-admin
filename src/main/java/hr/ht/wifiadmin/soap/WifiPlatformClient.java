@@ -1,12 +1,12 @@
 package hr.ht.wifiadmin.soap;
 
+import hr.ht.wifiadmin.api.dto.WifiConfigurationDto;
 import hr.ht.wifiadmin.exception.CpeNotFoundException;
 import hr.ht.wifiadmin.exception.PlatformException;
 import hr.ht.wifiadmin.soap.generated.GetCpeIdRequest;
 import hr.ht.wifiadmin.soap.generated.GetCpeIdResponse;
 import hr.ht.wifiadmin.soap.generated.UpdateCpeIdRequest;
 import hr.ht.wifiadmin.soap.generated.UpdateCpeIdResponse;
-import hr.ht.wifiadmin.soap.generated.WifiConfigurationType;
 import java.util.Locale;
 import javax.xml.namespace.QName;
 import org.slf4j.Logger;
@@ -19,14 +19,21 @@ import org.springframework.ws.soap.client.core.SoapActionCallback;
 
 /**
  * SOAP klijent prema vanjskoj WiFi platformi (wsdl/wifi-platform.wsdl).
- * Prevodi greške platforme u {@link CpeNotFoundException} ili {@link PlatformException}.
+ *
+ * <p>Prema ostatku aplikacije radi samo s {@link WifiConfigurationDto}; SOAP/JAXB detalji
+ * ostaju unutar ovog paketa. Greške platforme prevodi u {@link CpeNotFoundException}
+ * ili {@link PlatformException}.
  */
 @Component
 public class WifiPlatformClient {
 
-    public static final String PLATFORM_NS = "http://wifi-admin.local/platform/v1";
+    static final String PLATFORM_NS = "http://wifi-admin.local/platform/v1";
+    static final String PLATFORM_PREFIX = "tns";
     static final String SOAP_ACTION_GET = PLATFORM_NS + "#getCpeID";
     static final String SOAP_ACTION_UPDATE = PLATFORM_NS + "#updateCpeId";
+
+    private static final String NOT_FOUND_FAULT_CODE = "NotFound";
+    private static final String NOT_FOUND_FAULT_TEXT = "not found";
 
     private static final Logger log = LoggerFactory.getLogger(WifiPlatformClient.class);
 
@@ -37,27 +44,27 @@ public class WifiPlatformClient {
     }
 
     /** SOAP operacija {@code getCpeID}: dohvat WiFi konfiguracije CPE-a. */
-    public WifiConfigurationType getConfiguration(String cpeId) {
+    public WifiConfigurationDto getConfiguration(String cpeId) {
         GetCpeIdRequest request = new GetCpeIdRequest();
         request.setCpeId(cpeId);
 
         if (call(SOAP_ACTION_GET, cpeId, request) instanceof GetCpeIdResponse response
                 && response.getConfiguration() != null) {
-            return response.getConfiguration();
+            return WifiMapper.toDto(response.getConfiguration());
         }
-        throw new PlatformException("Neočekivan odgovor platforme za getCpeID", null);
+        throw new PlatformException("Neočekivan odgovor platforme za getCpeID");
     }
 
     /** SOAP operacija {@code updateCpeId}: promjena WiFi konfiguracije CPE-a. */
-    public WifiConfigurationType updateConfiguration(WifiConfigurationType configuration) {
+    public WifiConfigurationDto updateConfiguration(WifiConfigurationDto configuration) {
         UpdateCpeIdRequest request = new UpdateCpeIdRequest();
-        request.setConfiguration(configuration);
+        request.setConfiguration(WifiMapper.toSoap(configuration));
 
-        if (call(SOAP_ACTION_UPDATE, configuration.getCpeId(), request) instanceof UpdateCpeIdResponse response
+        if (call(SOAP_ACTION_UPDATE, configuration.cpeId(), request) instanceof UpdateCpeIdResponse response
                 && response.getConfiguration() != null) {
-            return response.getConfiguration();
+            return WifiMapper.toDto(response.getConfiguration());
         }
-        throw new PlatformException("Neočekivan odgovor platforme za updateCpeId", null);
+        throw new PlatformException("Neočekivan odgovor platforme za updateCpeId");
     }
 
     /** Pošalje SOAP zahtjev i greške platforme prevede u naše iznimke (404 / 502). */
@@ -88,13 +95,13 @@ public class WifiPlatformClient {
     private static boolean isNotFound(SoapFaultClientException e) {
         try {
             QName code = e.getFaultCode();
-            if (code != null && "NotFound".equals(code.getLocalPart())) {
+            if (code != null && NOT_FOUND_FAULT_CODE.equals(code.getLocalPart())) {
                 return true;
             }
         } catch (RuntimeException ignored) {
             // nastavljamo s faultstring provjerom
         }
         String reason = e.getFaultStringOrReason();
-        return reason != null && reason.toLowerCase(Locale.ROOT).contains("not found");
+        return reason != null && reason.toLowerCase(Locale.ROOT).contains(NOT_FOUND_FAULT_TEXT);
     }
 }

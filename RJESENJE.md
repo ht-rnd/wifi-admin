@@ -56,9 +56,9 @@ curl -X PUT http://localhost:8081/wifi-parameter \
 ```text
 api/WifiParameterController         REST endpointi prema openapi.yaml (+ Bean Validation)
 api/GlobalExceptionHandler          iznimke → HTTP status + ErrorBody {message, code}
-service/WifiParameterService        poslovna logika: validacija → SOAP poziv → mapiranje
+service/WifiParameterService        poslovna logika: validacija → poziv platforme (radi samo s DTO-om)
 service/WifiConfigurationValidator  pravila lozinka vs. tip šifriranja
-soap/WifiPlatformClient             SOAP klijent (Spring WS WebServiceTemplate), mapiranje SOAP grešaka
+soap/WifiPlatformClient             SOAP klijent: DTO ↔ SOAP (preko WifiMapper), mapiranje SOAP grešaka
 soap/WifiMapper                     REST DTO ↔ JAXB klase
 soap/SoapConfig                     marshaller (prefiks tns:), factory, timeouti
 soap/PlatformSoapMessageFactory     SOAP omotnica (prefiks soap:, preskakanje praznog reda u odgovoru)
@@ -93,10 +93,10 @@ PUT /wifi-parameter (JSON)
 WifiParameterController     @Valid: obavezna polja, enumi            → 400
   ▼
 WifiParameterService
-  ├ WifiConfigurationValidator  default OPEN, lozinka vs. enkripcija → 400
-  ├ WifiMapper.toSoap           DTO → WifiConfigurationType (JAXB)
+  └ WifiConfigurationValidator  default OPEN, lozinka vs. enkripcija → 400
   ▼
 WifiPlatformClient          SOAPAction #updateCpeId
+  └ WifiMapper.toSoap           DTO → WifiConfigurationType (JAXB)
   ▼
 WebServiceTemplate (Spring WS)
   ├ PlatformSoapMessageFactory  napravi SOAP omotnicu s prefiksom soap:
@@ -106,8 +106,9 @@ WebServiceTemplate (Spring WS)
   └ Jaxb2Marshaller             XML → UpdateCpeIdResponse
   ▼
 WifiPlatformClient          Fault NotFound → 404, ostale greške → 502
+  └ WifiMapper.toDto            WifiConfigurationType → DTO
   ▼
-WifiParameterService        WifiMapper.toDto
+WifiParameterService → WifiParameterController
   ▼
 200 + JSON
 ```

@@ -20,6 +20,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class WifiConfigurationValidator {
 
+    private static final int MIN_PASSPHRASE_LENGTH = 8;
+    private static final int MAX_PASSPHRASE_LENGTH = 63;
     private static final Pattern PRINTABLE_ASCII = Pattern.compile("[\\x20-\\x7E]+");
 
     /**
@@ -42,8 +44,9 @@ public class WifiConfigurationValidator {
 
     private static void validatePassphrase(EncryptionType encryption, String password) {
         requirePassword(encryption, password);
-        if (password.length() < 8 || password.length() > 63) {
-            throw new ValidationException("Lozinka za " + encryption + " mora imati između 8 i 63 znaka");
+        if (password.length() < MIN_PASSPHRASE_LENGTH || password.length() > MAX_PASSPHRASE_LENGTH) {
+            throw new ValidationException("Lozinka za " + encryption + " mora imati između "
+                    + MIN_PASSPHRASE_LENGTH + " i " + MAX_PASSPHRASE_LENGTH + " znaka");
         }
         if (!PRINTABLE_ASCII.matcher(password).matches()) {
             throw new ValidationException("Lozinka za " + encryption + " smije sadržavati samo ispisive ASCII znakove");

@@ -7,11 +7,11 @@ import static org.springframework.ws.test.client.ResponseCreators.withException;
 import static org.springframework.ws.test.client.ResponseCreators.withPayload;
 import static org.springframework.ws.test.client.ResponseCreators.withSoapEnvelope;
 
+import hr.ht.wifiadmin.api.dto.EncryptionType;
+import hr.ht.wifiadmin.api.dto.WifiBand;
+import hr.ht.wifiadmin.api.dto.WifiConfigurationDto;
 import hr.ht.wifiadmin.exception.CpeNotFoundException;
 import hr.ht.wifiadmin.exception.PlatformException;
-import hr.ht.wifiadmin.soap.generated.EncryptionType;
-import hr.ht.wifiadmin.soap.generated.WifiBandType;
-import hr.ht.wifiadmin.soap.generated.WifiConfigurationType;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
@@ -68,13 +68,10 @@ class WifiPlatformClientTest {
                         "<tns:GetCpeIdRequest xmlns:tns=\"" + NS + "\"><tns:cpeId>CPE_001</tns:cpeId></tns:GetCpeIdRequest>"))
                 .andRespond(withPayload(configurationPayload("GetCpeIdResponse", "WPA2_PSK", "seed-wifi-01")));
 
-        WifiConfigurationType result = client.getConfiguration("CPE_001");
+        WifiConfigurationDto result = client.getConfiguration("CPE_001");
 
-        assertThat(result.getCpeId()).isEqualTo("CPE_001");
-        assertThat(result.getWifiBand()).isEqualTo(WifiBandType.BAND_2_4_GHZ);
-        assertThat(result.getSsid()).isEqualTo("Office-2G");
-        assertThat(result.getEncryptionType()).isEqualTo(EncryptionType.WPA_2_PSK);
-        assertThat(result.getPassword()).isEqualTo("seed-wifi-01");
+        assertThat(result).isEqualTo(new WifiConfigurationDto(
+                "CPE_001", WifiBand.BAND_2_4_GHZ, "Office-2G", EncryptionType.WPA2_PSK, "seed-wifi-01"));
     }
 
     @Test
@@ -88,14 +85,10 @@ class WifiPlatformClientTest {
                                 + "<tns:password>nova-lozinka</tns:password></tns:configuration></tns:UpdateCpeIdRequest>"))
                 .andRespond(withPayload(configurationPayload("UpdateCpeIdResponse", "WPA2_PSK", "nova-lozinka")));
 
-        WifiConfigurationType request = new WifiConfigurationType();
-        request.setCpeId("CPE_001");
-        request.setWifiBand(WifiBandType.BAND_2_4_GHZ);
-        request.setSsid("Office-2G");
-        request.setEncryptionType(EncryptionType.WPA_2_PSK);
-        request.setPassword("nova-lozinka");
+        WifiConfigurationDto request = new WifiConfigurationDto(
+                "CPE_001", WifiBand.BAND_2_4_GHZ, "Office-2G", EncryptionType.WPA2_PSK, "nova-lozinka");
 
-        assertThat(client.updateConfiguration(request).getPassword()).isEqualTo("nova-lozinka");
+        assertThat(client.updateConfiguration(request)).isEqualTo(request);
     }
 
     @Test
