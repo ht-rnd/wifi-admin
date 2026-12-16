@@ -26,6 +26,13 @@ platform:
 wifi:
   password-encryption-key: ${WIFI_PASSWORD_KEY:+qhe8OU18QqgMgUcrsFD3nO3Q4YPcjduH2CSkYPMSvk=}
 
+  # Noćna sinkronizacija baze s platformom
+  sync:
+    enabled: true
+    cron: "0 0 2 * * *"        # sekunda minuta sat dan mjesec dan-u-tjednu → svaku noć u 2:00
+    zone: Europe/Zagreb
+    batch-size: 100            # najviše toliko CPE-ova po pokretanju (oni koji najdulje nisu osvježeni)
+
 logging:
   level:
     hr.ht.wifiadmin: INFO

@@ -43,6 +43,10 @@ Konfiguracija je u `src/main/resources/application.yml` i može se nadjačati va
 | `DB_URL` | `jdbc:postgresql://localhost:5433/wifiadmin` | baza |
 | `DB_USERNAME` / `DB_PASSWORD` | `wifiadmin` / `wifiadmin` | korisnik baze |
 | `WIFI_PASSWORD_KEY` | razvojni ključ iz `application.yml` | AES-256 ključ za lozinke u bazi (Base64 od 32 bajta). **Izvan lokalnog razvoja obavezno postaviti vlastiti.** |
+| `wifi.sync.enabled` | `true` | uključuje noćnu sinkronizaciju |
+| `wifi.sync.cron` | `0 0 2 * * *` | kada se pokreće (svaku noć u 2:00) |
+| `wifi.sync.zone` | `Europe/Zagreb` | vremenska zona za cron |
+| `wifi.sync.batch-size` | `100` | najviše CPE-ova po pokretanju |
 
 ## Primjeri poziva
 
@@ -71,6 +75,8 @@ soap/generated/*                    JAXB klase generirane iz wsdl/wifi-platform.
 persistence/WifiConfigurationEntity       redak tablice wifi_configuration
 persistence/WifiConfigurationRepository   Spring Data JPA repozitorij
 persistence/PasswordEncryptor       AES-GCM kriptiranje lozinke pri spremanju/čitanju
+sync/WifiSyncScheduler              okida sinkronizaciju prema cronu (wifi.sync.*)
+sync/WifiSyncService                osvježi N najstarijih zapisa s platforme, obriše nepostojeće
 resources/db/migration/*.sql        Flyway migracije (shema baze)
 ```
 
@@ -155,13 +161,47 @@ Danas imaju ista polja, ali se mogu mijenjati neovisno. `WifiMapper` je jedino m
 - **Tablica** `wifi_configuration`: `cpe_id` (ključ), `wifi_band`, `ssid`, `encryption_type`, `password_encrypted` i `synced_at` (kad je zapis zadnji put usklađen s platformom).
 - **Platforma ostaje izvor istine:** u bazu se sprema samo ono što je platforma vratila (GET) ili potvrdila (PUT). Ako PUT na platformi ne uspije, baza se ne mijenja.
 - **Lozinke** se ne mogu hashirati jer ih GET mora vratiti, pa se kriptiraju **AES-256-GCM** (`PasswordEncryptor`, JPA `AttributeConverter`), s novim nasumičnim IV-om za svaki zapis. Ključ dolazi iz `WIFI_PASSWORD_KEY`.
-- **Ograničenje:** promjene napravljene na platformi mimo ove aplikacije ne vide se dok se zapis ne osvježi. To rješava noćna sinkronizacija (sljedeći dodatni zadatak), za koju je pripremljen stupac `synced_at`.
+- **Zastarijevanje:** promjene napravljene na platformi mimo ove aplikacije ne vide se dok se zapis ne osvježi. To rješava noćna sinkronizacija (vidi dolje).
 
 Sadržaj tablice:
 
 ```bash
 docker exec wifi-db psql -U wifiadmin -d wifiadmin -c "select cpe_id, ssid, encryption_type, synced_at from wifi_configuration"
 ```
+
+## Noćna sinkronizacija
+
+`WifiSyncScheduler` svaku noć (`wifi.sync.cron`, default 2:00 po zagrebačkom vremenu) pokrene `WifiSyncService`, koji:
+
+1. iz baze uzme najviše `wifi.sync.batch-size` CPE-ova koji **najdulje nisu osvježeni** (najstariji `synced_at`);
+2. za svaki pozove `getCpeID` na platformi:
+
+| Odgovor platforme | Što se dogodi |
+|---|---|
+| konfiguracija | zapis se ažurira, `synced_at` = sada |
+| fault NotFound | zapis se **briše** (platforma je izvor istine) |
+| greška ili timeout | zapis ostaje kakav je; zbog starog `synced_at` bit će među prvima sljedeći put |
+
+Greška jednog CPE-a ne prekida sinkronizaciju ostalih. Na kraju se u log ispiše sažetak, npr. `SyncResult[updated=98, removed=1, failed=1]`.
+
+Platforma nema operaciju „svi CPE-ovi“, pa se sinkroniziraju samo CPE-ovi koji su već u bazi (dospiju u nju prvim GET-om ili PUT-om).
+
+**Za demo** (bez čekanja do 2:00) aplikaciju pokreni s cronom svakih 15 sekundi:
+
+```bash
+java -jar target/wifi-admin-1.0.0-SNAPSHOT.jar "--wifi.sync.cron=*/15 * * * * *"
+```
+
+i u bazi pokvari jedan zapis, odnosno dodaj jedan nepostojeći:
+
+```bash
+docker exec wifi-db psql -U wifiadmin -d wifiadmin -c "UPDATE wifi_configuration SET ssid='Zastarjelo', synced_at='2000-01-01' WHERE cpe_id='CPE_001'"
+docker exec wifi-db psql -U wifiadmin -d wifiadmin -c "INSERT INTO wifi_configuration VALUES ('CPE_BRISI','BAND_5_GHZ','x','OPEN',NULL,'2000-01-01')"
+```
+
+Nakon sljedećeg pokretanja CPE_001 opet ima podatke s platforme, a `CPE_BRISI` je obrisan.
+
+**Ograničenje:** ako aplikacija radi u više instanci, svaka bi pokrenula svoju sinkronizaciju. Za to bi trebao distribuirani lock (npr. ShedLock), što ovdje nije rađeno.
 
 ## Validacija (REST sloj → 400)
 
@@ -199,10 +239,11 @@ docker exec wifi-db psql -U wifiadmin -d wifiadmin -c "select cpe_id, ssid, encr
 - `WifiConfigurationValidatorTest`: poslovna pravila.
 - `WifiParameterControllerTest`: REST statusi i format grešaka (`@WebMvcTest`).
 - `WifiParameterServiceTest`: kada se čita iz baze, kada se ide na platformu i što se sprema.
-- `WifiConfigurationRepositoryTest`: Flyway migracija, JPA mapiranje i kriptirana lozinka u bazi (`@DataJpaTest`, H2).
+- `WifiConfigurationRepositoryTest`: Flyway migracija, JPA mapiranje i kriptirana lozinka u bazi, redoslijed za sinkronizaciju (`@DataJpaTest`, H2).
 - `PasswordEncryptorTest`: kriptiranje i dekriptiranje, nasumični IV, krivi ključ.
+- `WifiSyncServiceTest`: ažuriranje, brisanje nepostojećih, nastavak nakon greške, poštivanje `batch-size`.
 - `WifiPlatformClientTest`: točan oblik SOAP zahtjeva (prefiksi, namespace, SOAPAction) i mapiranje faultova i timeouta (`MockWebServiceServer`).
 - `PlatformSoapMessageFactoryTest`: parsiranje odgovora s praznim redom.
-- `PlatformMockIntegrationTest`: end-to-end preko pravog mocka, s H2 bazom (profil `test`). **Preskače se** ako mock nije pokrenut.
+- `PlatformMockIntegrationTest`: end-to-end preko pravog mocka (REST i sinkronizacija), s H2 bazom (profil `test`). **Preskače se** ako mock nije pokrenut.
 
 Testovi ne trebaju Docker bazu jer koriste H2 u memoriji, u PostgreSQL načinu rada.

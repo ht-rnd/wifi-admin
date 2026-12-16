@@ -6,10 +6,12 @@ import hr.ht.wifiadmin.api.dto.EncryptionType;
 import hr.ht.wifiadmin.api.dto.WifiBand;
 import hr.ht.wifiadmin.api.dto.WifiConfigurationDto;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -69,5 +71,21 @@ class WifiConfigurationRepositoryTest {
 
         assertThat(repository.count()).isEqualTo(1);
         assertThat(repository.findById("CPE_004").orElseThrow().toDto().ssid()).isEqualTo("Novo");
+    }
+
+    @Test
+    void findsLeastRecentlySyncedFirstAndRespectsLimit() {
+        Instant now = Instant.now();
+        saveSyncedAt("CPE_NEW", now);
+        saveSyncedAt("CPE_OLDEST", now.minus(3, ChronoUnit.DAYS));
+        saveSyncedAt("CPE_OLD", now.minus(1, ChronoUnit.DAYS));
+
+        assertThat(repository.findCpeIdsLeastRecentlySynced(PageRequest.ofSize(2)))
+                .containsExactly("CPE_OLDEST", "CPE_OLD");
+    }
+
+    private void saveSyncedAt(String cpeId, Instant syncedAt) {
+        repository.saveAndFlush(WifiConfigurationEntity.from(new WifiConfigurationDto(
+                cpeId, WifiBand.BAND_5_GHZ, "x", EncryptionType.OPEN, null), syncedAt));
     }
 }

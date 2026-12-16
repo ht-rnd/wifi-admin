@@ -9,8 +9,11 @@ import hr.ht.wifiadmin.api.dto.WifiBand;
 import hr.ht.wifiadmin.api.dto.WifiConfigurationDto;
 import hr.ht.wifiadmin.persistence.WifiConfigurationEntity;
 import hr.ht.wifiadmin.persistence.WifiConfigurationRepository;
+import hr.ht.wifiadmin.sync.SyncResult;
+import hr.ht.wifiadmin.sync.WifiSyncService;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.time.Instant;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,6 +39,9 @@ class PlatformMockIntegrationTest {
     @Autowired
     private WifiConfigurationRepository repository;
 
+    @Autowired
+    private WifiSyncService syncService;
+
     @BeforeAll
     static void requireRunningMock() {
         try (Socket socket = new Socket()) {
@@ -53,6 +59,24 @@ class PlatformMockIntegrationTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody().cpeId()).isEqualTo("CPE_004");
         assertThat(response.getBody().ssid()).isNotBlank();
+    }
+
+    @Test
+    void syncRestoresStaleDatabaseRecordAndRemovesUnknownCpe() {
+        WifiConfigurationDto onPlatform = rest.getForObject("/wifi-parameter/CPE_007", WifiConfigurationDto.class);
+        Instant longAgo = Instant.parse("2000-01-01T00:00:00Z");
+        repository.save(WifiConfigurationEntity.from(new WifiConfigurationDto(
+                "CPE_007", onPlatform.wifiBand(), "Zastarjelo", onPlatform.encryptionType(), onPlatform.password()),
+                longAgo));
+        repository.save(WifiConfigurationEntity.from(new WifiConfigurationDto(
+                "CPE_NE_POSTOJI", WifiBand.BAND_5_GHZ, "x", EncryptionType.OPEN, null), longAgo));
+
+        SyncResult result = syncService.syncLeastRecentlySynced(2);
+
+        assertThat(result.updated()).isEqualTo(1);
+        assertThat(result.removed()).isEqualTo(1);
+        assertThat(repository.findById("CPE_007").orElseThrow().toDto()).isEqualTo(onPlatform);
+        assertThat(repository.existsById("CPE_NE_POSTOJI")).isFalse();
     }
 
     @Test
