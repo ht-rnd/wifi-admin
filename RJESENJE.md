@@ -3,9 +3,9 @@
 REST omotač oko SOAP WiFi platforme. Tekst zadatka nalazi se u [README.md](README.md).
 
 ```text
-Klijent ──JSON──► WiFi Admin API (:8081) ──SOAP/XML──► platforma / Mockoon mock (:8080/platform)
-                         │
-                         └──► PostgreSQL (:5433): lokalna kopija konfiguracija, GET čita odavde
+Klijent / React (:5173) ──JSON──► WiFi Admin API (:8081) ──SOAP/XML──► platforma / Mockoon mock (:8080/platform)
+                                         │
+                                         └──► PostgreSQL (:5433): lokalna kopija konfiguracija, GET čita odavde
 ```
 
 | REST endpoint | SOAP operacija |
@@ -17,6 +17,7 @@ Klijent ──JSON──► WiFi Admin API (:8081) ──SOAP/XML──► platf
 
 - **JDK 21+**. Maven nije potreban jer projekt ima Maven Wrapper (`mvnw` / `mvnw.cmd`).
 - **Docker** za mock platforme i PostgreSQL bazu.
+- **Node.js 20+** samo za frontend (`frontend/`).
 
 ## Pokretanje
 
@@ -256,6 +257,39 @@ IllegalStateException: Nedostaju varijable okoline: API_PASSWORD_HASH, DB_URL, .
 
 Bez te provjere Spring bi vrijednost ostavio doslovno (`${DB_URL}`) i aplikacija bi pala kasnije s nejasnom greškom (`URL must start with 'jdbc'`).
 
+## Frontend (React)
+
+Mapa `frontend/`: React 19 + TypeScript, Vite. Poziva isti REST API kao i ostali klijenti.
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173 (backend mora raditi na :8081)
+npm test           # Vitest + Testing Library
+npm run build      # produkcijski build u frontend/dist
+```
+
+Ako backend radi na drugom portu: `BACKEND_URL=http://localhost:8091 npm run dev`.
+
+**Ekrani:** prijava → pretraga CPE-a po ID-u → forma s trenutnom konfiguracijom → spremanje.
+
+```text
+src/
+  App.tsx                      prijavljen ili ne: LoginForm ili WifiAdminPage
+  components/LoginForm         korisnik i lozinka (HTTP Basic)
+  components/WifiAdminPage     dohvat i spremanje, poruke o grešci i uspjehu
+  components/CpeSearch         unos CPE ID-ja
+  components/WifiConfigForm    uređivanje: pojas, SSID, šifriranje, lozinka
+  api/wifiApi.ts               fetch prema /wifi-parameter, greške backenda → ApiError
+  validation.ts                ista pravila kao backend (lozinka vs. tip šifriranja)
+  types.ts                     tipovi prema openapi.yaml
+```
+
+- **Proxy umjesto CORS-a:** preglednik zove samo Vite (:5173), a Vite prosljeđuje `/wifi-parameter` backendu. Za preglednik je to isti origin, pa backend ne treba CORS postavke. U produkciji istu ulogu ima reverse proxy (npr. nginx) koji poslužuje `dist/` i prosljeđuje API.
+- **Prijava:** korisnik i lozinka čuvaju se samo u memoriji (React state), ne u `localStorage`, pa ih skripte s drugih stranica ne mogu pročitati. Osvježavanje stranice traži novu prijavu. Ako backend vrati `401`, aplikacija se vraća na prijavu.
+- **Bez prozora preglednika:** frontend šalje `X-Requested-With: XMLHttpRequest`, a backend tada u `401` ne šalje `WWW-Authenticate`. Inače bi preglednik preko aplikacije otvorio svoj prozor za prijavu.
+- **Validacija:** forma odmah provjerava ista pravila kao backend: SSID do 32 znaka, za WPA lozinka 8–63 ASCII znaka, za otvorenu mrežu se polje za lozinku skriva i lozinka se ne šalje. Backend i dalje sve provjerava, a njegove poruke (400, 404, 502) prikazuju se korisniku.
+
 ## Validacija (REST sloj → 400)
 
 | Pravilo | |
@@ -298,8 +332,14 @@ Bez te provjere Spring bi vrijednost ostavio doslovno (`${DB_URL}`) i aplikacija
 - `WifiSyncServiceTest`: ažuriranje, brisanje nepostojećih, nastavak nakon greške, poštivanje `batch-size`.
 - `WifiPlatformClientTest`: točan oblik SOAP zahtjeva (prefiksi, namespace, SOAPAction) i mapiranje faultova i timeouta (`MockWebServiceServer`).
 - `PlatformSoapMessageFactoryTest`: parsiranje odgovora s praznim redom.
-- `SecurityConfigTest`: 401 bez ili s krivom lozinkom, prolaz s ispravnom, `X-Request-Id` u odgovoru.
+- `SecurityConfigTest`: 401 bez ili s krivom lozinkom (i bez `WWW-Authenticate` za frontend), prolaz s ispravnom, `X-Request-Id` u odgovoru.
 - `RequiredEnvironmentVariablesCheckTest`: popis varijabli okoline koje nedostaju.
 - `PlatformMockIntegrationTest`: end-to-end preko pravog mocka (REST i sinkronizacija), s H2 bazom (profil `test`). **Preskače se** ako mock nije pokrenut.
 
 Testovi ne trebaju Docker bazu jer koriste H2 u memoriji, u PostgreSQL načinu rada.
+
+Frontend testovi (`cd frontend && npm test`):
+
+- `validation.test.ts`: pravila za SSID i lozinku, uklanjanje lozinke za otvorenu mrežu.
+- `WifiConfigForm.test.tsx`: prikaz konfiguracije, skrivanje lozinke za OPEN, blokiranje spremanja s neispravnom lozinkom.
+- `App.test.tsx`: cijeli tok s lažnim backendom: Basic zaglavlje, GET, PUT, poruka za 404, povratak na prijavu na 401.

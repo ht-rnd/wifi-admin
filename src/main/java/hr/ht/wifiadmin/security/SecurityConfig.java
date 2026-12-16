@@ -36,6 +36,7 @@ import org.springframework.security.web.authentication.www.BasicAuthenticationFi
 public class SecurityConfig {
 
     private static final String ROLE_API_CLIENT = "API_CLIENT";
+    private static final String FRONTEND_REQUEST_MARKER = "XMLHttpRequest";
 
     @Bean
     SecurityFilterChain apiSecurity(HttpSecurity http, AuthenticationEntryPoint entryPoint) throws Exception {
@@ -70,7 +71,10 @@ public class SecurityConfig {
     AuthenticationEntryPoint unauthorizedJsonResponse(ObjectMapper objectMapper) {
         return (request, response, authException) -> {
             response.setStatus(HttpStatus.UNAUTHORIZED.value());
-            response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Basic realm=\"wifi-admin\"");
+            // Na ovo zaglavlje preglednik otvara svoj prozor za prijavu; frontend ima vlastitu prijavu pa ga ne dobiva.
+            if (!FRONTEND_REQUEST_MARKER.equals(request.getHeader("X-Requested-With"))) {
+                response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Basic realm=\"wifi-admin\"");
+            }
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             objectMapper.writeValue(response.getOutputStream(),
                     new ErrorBody("Potrebna je autentikacija (HTTP Basic)", ErrorCodes.UNAUTHORIZED));

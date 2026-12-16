@@ -57,6 +57,14 @@ class SecurityConfigTest {
     }
 
     @Test
+    void frontendRequestGets401WithoutBrowserLoginPrompt() throws Exception {
+        mockMvc.perform(get("/wifi-parameter/CPE_003").header("X-Requested-With", "XMLHttpRequest"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist(HttpHeaders.WWW_AUTHENTICATE))
+                .andExpect(jsonPath("$.code").value(ErrorCodes.UNAUTHORIZED));
+    }
+
+    @Test
     void wrongPasswordReturns401() throws Exception {
         mockMvc.perform(get("/wifi-parameter/CPE_003").with(httpBasic(DEV_USER, "kriva-lozinka")))
                 .andExpect(status().isUnauthorized())

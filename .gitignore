@@ -21,3 +21,6 @@ postman/
 notes.txt
 
 logs/
+
+node_modules/
+dist/
