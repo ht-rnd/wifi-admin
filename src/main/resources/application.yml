@@ -32,3 +32,19 @@ logging:
     level: "%5p [%X{requestId:-}]"   # request ID iz RequestLoggingFilter-a u svakoj log liniji
   level:
     hr.ht.wifiadmin: INFO
+
+# /actuator/health je javan (za Docker/Kubernetes); detalje (baza, platforma) vidi samo prijavljeni korisnik.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: when-authorized
+      roles: API_CLIENT
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db   # bez platforme: GET iz baze radi i kad je platforma nedostupna

@@ -61,6 +61,16 @@ class PlatformMockIntegrationTest {
     }
 
     @Test
+    void healthIsPublicButDetailsNeedLogin() {
+        ResponseEntity<String> anonymousHealth = anonymous.getForEntity("/actuator/health", String.class);
+        ResponseEntity<String> detailedHealth = rest.getForEntity("/actuator/health", String.class);
+
+        assertThat(anonymousHealth.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(anonymousHealth.getBody()).contains("\"status\":\"UP\"").doesNotContain("platform");
+        assertThat(detailedHealth.getBody()).contains("\"platform\":{\"status\":\"UP\"", "\"db\":{\"status\":\"UP\"");
+    }
+
+    @Test
     void requestWithoutCredentialsIsRejected() {
         ResponseEntity<ErrorBody> response = anonymous.getForEntity("/wifi-parameter/CPE_004", ErrorBody.class);
 
