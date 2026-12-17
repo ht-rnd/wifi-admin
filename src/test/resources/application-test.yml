@@ -1,0 +1,19 @@
+# Profil za testove koji podižu cijelu aplikaciju: H2 u memoriji umjesto PostgreSQL-a (ne treba Docker).
+spring:
+  datasource:
+    url: jdbc:h2:mem:wifiadmin;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+
+platform:
+  url: http://localhost:8080/platform
+
+wifi:
+  password-encryption-key: +qhe8OU18QqgMgUcrsFD3nO3Q4YPcjduH2CSkYPMSvk=
+  security:
+    users:
+      - username: test
+        password: "{bcrypt}$2a$10$RkwPPAhFI3a3V25UKNqD5.p/hSM/fsiSdoVoPk/Ge/DRI/Kb4ftom"   # test-lozinka
+  # Scheduler se u testovima ne pokreće sam; sinkronizacija se testira izravnim pozivom.
+  sync:
+    enabled: false

@@ -13,3 +13,56 @@ services:
       - ./mockoon/platform-mock.json:/data/platform-mock.json:ro
     ports:
       - "8080:3000"
+
+  # Baza WiFi Admin aplikacije (dodatni zadatak: lokalna kopija podataka s platforme)
+  wifi-db:
+    image: postgres:16-alpine
+    container_name: wifi-db
+    environment:
+      POSTGRES_DB: wifiadmin
+      POSTGRES_USER: wifiadmin
+      POSTGRES_PASSWORD: wifiadmin
+    volumes:
+      - wifi-db-data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wifiadmin -d wifiadmin"]
+      interval: 5s
+      retries: 10
+
+  # Cijela aplikacija u Dockeru: docker compose --profile app up -d --build
+  # (bez --profile app pokreću se samo mock i baza, za razvoj iz IDE-a)
+  wifi-admin-api:
+    build: .
+    container_name: wifi-admin-api
+    profiles: [app]
+    depends_on:
+      wifi-db:
+        condition: service_healthy
+      platform-mock:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://wifi-db:5432/wifiadmin
+      DB_USERNAME: wifiadmin
+      DB_PASSWORD: wifiadmin
+      PLATFORM_URL: http://platform-mock:3000/platform
+      # demo vrijednosti; u stvarnoj produkciji dolaze iz secrets managera
+      WIFI_PASSWORD_KEY: +qhe8OU18QqgMgUcrsFD3nO3Q4YPcjduH2CSkYPMSvk=
+      API_USERNAME: mojtelekom
+      API_PASSWORD_HASH: "{bcrypt}$$2a$$10$$R/cs4WAVrzcne82s/vpw4.xZjlAmqSgIvZQA8QURNsx.XGBqM7yFy"   # dev-lozinka
+    ports:
+      - "${API_PORT:-8081}:8081"
+
+  wifi-admin-ui:
+    build: ./frontend
+    container_name: wifi-admin-ui
+    profiles: [app]
+    depends_on:
+      - wifi-admin-api
+    ports:
+      - "${UI_PORT:-8088}:80"
+
+volumes:
+  wifi-db-data:

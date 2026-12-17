@@ -3,3 +3,24 @@ package-lock.json
 .env
 *.log
 scripts/
+target/
+.idea/
+# IDE
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Postman (lokalni testovi)
+postman/
+.postman/
+
+# osobne bilješke
+notes.txt
+
+logs/
+
+node_modules/
+dist/

@@ -1,0 +1,50 @@
+# Zajedničke postavke za sve profile.
+# Postavke koje ovise o okolini (baza, platforma, ključevi, korisnici, logovi) su u application-<profil>.yml:
+#   dev  - lokalni razvoj (default ako profil nije zadan)
+#   prod - produkcija: sve tajne iz varijabli okoline, logovi u datoteku
+server:
+  port: 8081
+
+spring:
+  application:
+    name: wifi-admin
+  profiles:
+    default: dev
+  jpa:
+    hibernate:
+      ddl-auto: validate   # shemu radi Flyway (src/main/resources/db/migration), Hibernate je samo provjerava
+    open-in-view: false
+
+platform:
+  connect-timeout: 2s
+  read-timeout: 5s
+
+wifi:
+  # Noćna sinkronizacija baze s platformom
+  sync:
+    enabled: true
+    cron: "0 0 2 * * *"        # sekunda minuta sat dan mjesec dan-u-tjednu → svaku noć u 2:00
+    zone: Europe/Zagreb
+    batch-size: 100            # najviše toliko CPE-ova po pokretanju (oni koji najdulje nisu osvježeni)
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"   # request ID iz RequestLoggingFilter-a u svakoj log liniji
+  level:
+    hr.ht.wifiadmin: INFO
+
+# /actuator/health je javan (za Docker/Kubernetes); detalje (baza, platforma) vidi samo prijavljeni korisnik.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: when-authorized
+      roles: API_CLIENT
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db   # bez platforme: GET iz baze radi i kad je platforma nedostupna
