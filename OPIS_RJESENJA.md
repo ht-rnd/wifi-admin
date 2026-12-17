@@ -85,3 +85,19 @@ Validacija: `cpeId`, `wifiBand` i `ssid` (do 32 znaka) su obavezni. Izostavljen 
 - Kod istovremenih izmjena istog CPE-a pobjeđuje zadnji upis.
 - Kad radi više instanci, svaka pokreće vlastitu sinkronizaciju. Rješenje bi bio distribuirani lock, npr. ShedLock.
 - Sinkroniziraju se samo CPE-ovi koji su već u bazi, jer platforma nema operaciju koja vraća popis svih CPE-ova.
+
+## Ključne odluke
+
+- **Dva odvojena modela:** REST DTO i JAXB klase generirane iz WSDL-a. `WifiMapper` je jedino mjesto koje zna za oba, pa promjena WSDL-a ne mijenja REST ugovor.
+- **SOAP poruke se odmah pišu u obliku koji platforma očekuje:** marshaller i factory postavljaju prefikse, a interceptor koji bi naknadno prepravljao XML nije potreban.
+- **Platforma je izvor istine:** u bazu se sprema samo ono što je platforma vratila ili potvrdila. Kad PUT ne uspije, baza se ne mijenja.
+- **Jedan format grešaka:** sve greške, uključujući `401` iz sigurnosnog sloja, vraćaju `ErrorBody` iz specifikacije. Svi problemi s platformom vraćaju isti kod, `502`.
+- **Baza kao cache, a ne kopija svega:** GET ide na platformu samo kad CPE nije u bazi. Shemu radi Flyway, a WiFi lozinke se kriptiraju (AES-256-GCM), ne hashiraju, jer ih GET mora vratiti.
+- **Sinkronizacija u ograničenim serijama:** svaku noć osvježava se dio CPE-ova koji najdulje nisu osvježeni, kako se platforma ne bi preopteretila. CPE koji više ne postoji briše se iz baze.
+- **Prod bez zadanih tajni:** sve postavke dolaze iz varijabli okoline. Ako neka nedostaje, aplikacija se ne pokrene i javi koja nedostaje.
+- **Readiness ne ovisi o platformi:** GET iz baze radi i kad je platforma nedostupna.
+- **Request ID u svakoj log liniji:** jedan zahtjev se prati kroz REST, SOAP i bazu.
+- **Frontend bez CORS-a:** pozivi idu kroz proxy (Vite ili nginx), a prijava se čuva samo u memoriji.
+- **Namjerno izostavljeno:** ArchUnit, contract test prema `openapi.yaml` i Grafana/Loki. Za ovaj opseg zadatka procijenio sam da donose više složenosti nego koristi.
+
+Rješenje je rađeno uz Claude Code kao AI pomoćnika.
